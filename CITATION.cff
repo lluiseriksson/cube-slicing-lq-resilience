@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software or formal verification suite, please cite it as below."
+title: "Quantitative Resilience of Ball's Cube Slicing in l_p and Szarek's Projection Inequality for l_q Balls: Breaking the 10^15 and 1 + 10^-12 Barriers"
+authors:
+  - family-names: "Eriksson"
+    given-names: "Lluis"
+date-released: "2026-12-09"
+license: "MIT"
+repository-code: "https://github.com/lluiseriksson/cube-slicing-lq-resilience"

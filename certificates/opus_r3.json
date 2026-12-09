@@ -1,0 +1,59 @@
+{
+  "independence": "not_involved_in_manuscript",
+  "canonical_sha256": "cdcc8ad5026e68c3f65c50043f7e8ed7249398b25f0583a8f6aed302d36b47f1",
+  "assessed_at": "2026-12-09T17:21:31Z",
+  "provider": "Anthropic",
+  "criteria": {
+    "correctness_confidence": {
+      "stars": 3,
+      "basis": "I checked the following by hand and found them consistent: the identities (3), (4), (8), (9), (11), (12), (19), (21), (22); Theorem 1.4(b); the Case 2a/2b strip algebra; and Proposition 3.2. I recomputed the arithmetic for (iii) and (iv) (0.013516, 3.584541, 0.565314). The C04 to C09 numerical inputs cannot be checked from the PDF. These inputs are alpha_lo, alpha_up, C2, beta_lo, D2, M and the box margins."
+    },
+    "rigor": {
+      "stars": 4,
+      "basis": "The analytic reductions are proved in the text: Meyer-Pajor and Barthe-Naor identities, Hoelder and AM-GM, unimodality and Jensen, digamma monotonicity, and Taylor curvature. Appendix A specifies the interval rules. The Lean layer formalizes only the algebraic, rational and integer-exponent parts. The transcendental enclosures rest on an external Python script that is described but not reproduced."
+    },
+    "novelty": {
+      "stars": 4,
+      "basis": "The paper splits the critical strip s1 in (1/2, 2^{2/p-1}) into Case 2b and Case 2c. Case 2b is closed exactly via two-coordinate duality (3). Case 2c is closed by Hoelder with r1<2 plus the curvature bound y-x>=(a-1)x^2. Together these replace the stability bootstrapping of Eskenazis-Nayar-Tkocz. The Exp(1) sine representation removing the log p loss is simple but effective."
+    },
+    "significance": {
+      "stars": 4,
+      "basis": "If the certificates are correct, the slicing threshold for Bp drops from p>10^15 to p>=100, within a factor 3.81 of Oleszkiewicz's obstruction p0=26.265. The projection range widens from q<1+10^-12 to q<=1.01. This is a large quantitative advance on a problem recently treated in Duke Math. J. The remaining gaps (p0,100) and (1.01,4/3] stay open."
+    },
+    "reproducibility": {
+      "stars": 3,
+      "basis": "Appendix A gives explicit enclosure formulas, grid sizes, rounding denominators, box partitions and Table 2 values, so the computation can in principle be re-implemented. However, the certificate JSON, the script and the Lean module live in an external repository. Several C06 and C09 integrands are bounded via peak and cell rules whose exact implementation cannot be audited from the PDF."
+    }
+  },
+  "version": "v1",
+  "model_id": "claude-opus-5-5",
+  "overall_stars": 7,
+  "recommendation": "minor_revision",
+  "paper_id": "ARR-2026-PREPUB0000000000",
+  "summary": "The paper claims that H* = (1,1,0,...,0)^perp maximizes central sections of B_p^n for all p>=100 and minimizes projections of B_q^n for 1<=q<=1.01, for all n. These thresholds improve the Eskenazis-Nayar-Tkocz values 10^15 and 1+10^-12. The method follows the Ball/Haagerup Fourier route with a four-case split of the sphere. Case 1 (s1<=1/2) reduces to one-dimensional inequalities I_p(r)<I_p(2) and J_q(r)>J_q(2) for r>2. Cases 2a and 2b are closed exactly by unimodality and Jensen, using a two-coordinate p versus q' duality. Case 2c is closed by Hoelder or AM-GM with r1<2, Taylor expansion at r=2, and the curvature bound y-x>=(a-1)x^2. I verified the reductions, the identities, the curvature lemma, Proposition 3.2 and the stated arithmetic for its hypotheses, and found no errors. The final theorems rest on computer-assisted interval bounds (C03-C09) using uniform-in-exponent characteristic-function enclosures. These are documented in Appendix A but not reproducible from the manuscript alone. Assuming the certificates are sound, this is a strong, well-architected advance.",
+  "strong_novelty_candidates": [
+    "Closing the large-coordinate strip of the p-ball slicing problem without stability estimates. Case 2b uses exact two-coordinate p versus q' duality. Case 2c uses Hoelder with r1<2 and the universal curvature bound y-x>=(a-1)x^2, which reduces the near-diagonal regime to a single x^2-factored inequality.",
+    "An Exp(1) sine representation of phi_p that gives a uniform O(1/p) Fourier corridor with no log p loss. This enables a single uniform-in-exponent interval certificate for all p>=100."
+  ],
+  "potential_errors": [
+    "Theorem 1.3(a) says the Gaussian crossing 'arises' at q0=4/3 and verifies the equality there, but does not prove that the root is unique. This is harmless because it is not used in the main theorems.",
+    "In Case 1a of Theorem 1.2 the r=2 numerator bound is converted to J_q'(2) through a constant written ambiguously in the text. The value 0.106572/(pi*sqrt 2)=0.023987 is consistent, but the printed factor should be clarified."
+  ],
+  "version_id": "arr:version:00000000-0000-0000-0000-000000000000",
+  "strengths": [
+    "The Case 2b/2c split of the critical strip is clean. Case 2b uses the exact identity f_{aX1+bX2}(0)=1/(2Gamma(1+1/p)||(a,b)||_p) and its dual E|aW1+bW2|=||(a,b)||_{q'}/Gamma(1/q), both verified. Case 2c reduces to a single x^2-factored inequality via identities (8)-(9) and Theorem 1.4(b), which I verified including the Taylor and Lagrange sign arguments.",
+    "The Exp(1) representation phi_p(u)=E[sin(uT^{1/p})]/(u Gamma(1+1/p)) and its consequences are correct and elementary. These are the uniform decay envelope and the O(1/p) corridor with no log factor. The same applies to the pointwise-monotone bound on d1(q).",
+    "Proposition 3.2 handles mixed-coordinate vectors rigorously. Every trailing Phi_p(r_i) is bounded by Phi_p(r_lb) using monotonicity on [2,13/5] and the lower bound Phi_p'' >= -1/(2r^2) together with the C05 gap G_p. The stated numerical hypotheses (iv) and (iii) check out arithmetically: 49*0.078603=3.851547 > 3.584541 and 0.015362 > 0.013516.",
+    "The uniform-in-exponent monotonicity lemma (Lemma 2.1) is proved correctly by digamma bounds. This allows a single finite certificate to cover p in [100,infinity) and q in [1,1.01]."
+  ],
+  "weaknesses": [
+    "The decisive quantitative inputs are certified only by an external exact-rational Python script. These are Phi_p'(2)<=-0.078603, Phi_p''<=0.900255 near r=2, the C05 and C08 margins, J_q'(2)>=0.023987 and D2<=0.141978. They are not independently checkable from the PDF, and the Lean layer covers only rational, algebraic and integer-exponent steps.",
+    "The q-side frequency enclosure has radius u*d1bar, about 0.19 near u=18.85, so the C07 and C08 margins (about 0.0099 and 0.0072) are thin. The manuscript should report per-cell contributions, or at least a breakdown of the tail, to make these margins credible.",
+    "Some enclosure rules are described tersely. Examples are the joint (t,r) box hull for h_r, the peak rule for t^r(ln t - c)^2 in C06, and how the Taylor intersections on [0,3] are combined across p. Pseudocode or a worked cell would aid auditability.",
+    "Section 6 and Figure 2 contain numerical claims about subcritical persistence down to p=27 and up to q=4/3. These are not theorems and should be labeled more clearly as heuristics.",
+    "The phrase 'certified without discretization error' is promotional. Certification is via outward-rounded rational interval arithmetic on finite grids, which is rigorous but depends on correct implementation."
+  ],
+  "unresolved_material_objections": [],
+  "prompt_version": "ARR-ASSESS-2.0",
+  "millennium_score": 6.9
+}

@@ -1,0 +1,804 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\sinc}{\operatorname{sinc}}
+
+\title{\textbf{Quantitative Resilience of Ball's Cube Slicing in $\ell_p$ and Szarek's Projection Inequality for $\ell_q$ Balls: Breaking the $10^{15}$ and $1 + 10^{-12}$ Barriers}}
+\author{Lluis Eriksson}
+\date{December 9, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Keith Ball's 1986 cube-slicing theorem proves that the hyperplane $H_* = (1,1,0,\dots,0)^\perp$ maximizes the $(n-1)$-dimensional volume of central sections of the $\ell_\infty^n$ unit ball $B_\infty^n$, while Szarek's 1976 Khintchine inequality implies that the same hyperplane minimizes the $(n-1)$-dimensional volume of orthogonal projections of the $\ell_1^n$ cross-polytope $B_1^n$. Oleszkiewicz (2003) proved that $H_*$ ceases to maximize central sections of $B_p^n$ below the exact threshold $p_0 = 26.2650319766\dots$, and Barthe and Naor (2002) proved that $H_*$ ceases to minimize projections of $B_q^n$ above $q_0 = 4/3$. Eskenazis, Nayar, and Tkocz (\emph{Duke Math.\ J.}\ 173 (2024), 3377--3412) established that both extremal hyperplanes are resilient under small perturbations of the exponent, proving optimality for $p > 10^{15}$ and for $1 < q < 1 + 10^{-12}$.
+
+We improve the slicing threshold by thirteen orders of magnitude and the projection threshold by ten orders of magnitude: we prove that $H_*$ maximizes $\vol_{n-1}(B_p^n \cap \theta^\perp)$ for \textbf{all real $p \ge 100$} and all $n \ge 2$ (within a factor $< 3.81$ of Oleszkiewicz's barrier $p_0$), and minimizes $\vol_{n-1}(P_{\theta^\perp} B_q^n)$ for \textbf{all real $1 \le q \le 1.01$} and all $n \ge 2$, with equality in both theorems if and only if $\theta$ lies in the signed-permutation orbit of $\frac{1}{\sqrt{2}}(1,1,0,\dots,0)$. Both results follow from a unified four-case architecture combining: (i) an exact two-coordinate conjugate duality between $B_p^n$ sections and $B_q^n$ projections under $p \leftrightarrow q' = q/(q-1)$; (ii) an exact $\mathrm{Exp}(1)$ sine representation $\varphi_p(u) = \frac{1}{u\Gamma(1+1/p)}\E[\sin(u T^{1/p})]$ and a pointwise-monotone $L^1$-coupling bound $|\tilde\varphi_q(u) - \cos u| \le u\,d_1(q)$, eliminating the logarithmic $O((\log p)/p)$ penalty of $L^1$ density comparisons; and (iii) a universal non-asymptotic concavity curvature bound $y - x \ge (a-1)x^2$ along $(1+x)^a + (1-y)^a = 2$ ($a \ge 2$), which reduces the near-diagonal regime to a single $x^2$-factored inequality. Every continuous functional inequality across $p \in [100,\infty)$, $q \in [1, 1.01]$, and $r \in [2,\infty)$ is documented explicitly in Appendix~\ref{app:enclosures} and certified without discretization error by an AST-audited zero-float exact-$\Q$ interval suite, complemented by $64$ public constructive Lean~4.36.0 theorems with zero \texttt{sorry} and zero \texttt{Classical.choice}.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 52A40, 52A21, 46B07, 60E15, 68V15.\\
+\textbf{Keywords:} Ball's cube slicing, $\ell_p$ balls, extremal projections, Szarek's inequality, Khintchine inequality, Nazarov--Podkorytov lemma, rigorous interval arithmetic, Lean 4 formalization.
+
+\section{Introduction and Main Results}
+
+Let $B_p^n = \{x \in \R^n : \sum_{i=1}^n |x_i|^p \le 1\}$ denote the unit ball of $\ell_p^n$ for $1 \le p < \infty$, and $B_\infty^n = [-1,1]^n$. Determining the extremal $(n-1)$-dimensional volumes of central sections $B_p^n \cap \theta^\perp$ and orthogonal projections $P_{\theta^\perp} B_q^n$ as $\theta$ ranges over the Euclidean unit sphere $S^{n-1}$ is a classical problem in asymptotic geometric analysis.
+
+For central sections, Meyer and Pajor~\cite{MeyerPajor1988} showed that for $1 \le p < 2$ the coordinate hyperplanes $e_1^\perp$ maximize $\vol_{n-1}(B_p^n \cap \theta^\perp)$ while the main diagonal $\frac{1}{\sqrt{n}}(1,\dots,1)^\perp$ minimizes it, and for $p > 2$ the coordinate hyperplanes minimize the section volume. Maximizing $\vol_{n-1}(B_p^n \cap \theta^\perp)$ for $p > 2$ is considerably subtler. At $p = \infty$, Keith Ball's cube-slicing theorem~\cite{Ball1986} proves that for every $n \ge 2$,
+\[
+  \max_{\theta \in S^{n-1}} \vol_{n-1}(B_\infty^n \cap \theta^\perp)
+  = \vol_{n-1}\bigl(B_\infty^n \cap H_*\bigr)
+  = \sqrt{2}\, 2^{n-1},
+  \qquad H_* = \Bigl(\frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}, 0, \dots, 0\Bigr)^\perp.
+\]
+Oleszkiewicz~\cite{Oleszkiewicz2003} showed that $H_*$ does not remain extremal down to $p = 2$: comparing $H_*$ against the main diagonal $\frac{1}{\sqrt{n}}(1,\dots,1)^\perp$ as $n \to \infty$ produces an exact critical exponent $p_0 = 26.2650319766\dots$ below which the Gaussian limit strictly exceeds $H_*$.
+
+For orthogonal projections, Barthe and Naor~\cite{BartheNaor2002} proved that for $q > 2$ the coordinate hyperplane $e_1^\perp$ minimizes $\vol_{n-1}(P_{\theta^\perp} B_q^n)$ while the diagonal maximizes it, and for $1 \le q < 2$ the coordinate hyperplane maximizes it. At $q = 1$, Szarek's sharp Khintchine inequality~\cite{Szarek1976} (and Haagerup's proof~\cite{Haagerup1981}) implies that $H_*$ minimizes $\vol_{n-1}(P_{\theta^\perp} B_1^n)$ for every $n \ge 2$. Barthe and Naor~\cite{BartheNaor2002} proved that for $q > q_0 = 4/3$ the Gaussian limit strictly undercuts $H_*$, so $H_*$ fails to minimize projection volume for all $q \in (4/3, 2)$.
+
+For two decades it remained open whether $H_*$ retains global optimality for \emph{any} finite $p < \infty$ or \emph{any} $q > 1$. Eskenazis, Nayar, and Tkocz~\cite{ENT2024} resolved this question affirmatively, proving that $H_*$ maximizes central sections of $B_p^n$ for all $p > 10^{15}$ and minimizes projections of $B_q^n$ for all $1 < q < 1 + 10^{-12}$. Their argument, combining quantitative stability of Ball's and Haagerup's inequalities with an $L^1$ density comparison carrying an $O((\log p)/p)$ error, left wide gaps $(p_0, 10^{15}]$ and $[1 + 10^{-12}, 4/3]$ between the proved regimes and the Gaussian obstructions.
+
+\subsection{Statement of Main Results}
+
+Let $\mathcal{O}(H_*) \subset S^{n-1}$ denote the signed-permutation orbit of $\frac{1}{\sqrt{2}}(1,1,0,\dots,0)$. We prove the following quantitative resilience theorems.
+
+\begin{theorem}[Quantitative Resilience of Ball's Cube Slicing in $\ell_p$]\label{thm:main-bp}
+For every real $p \ge 100$, every integer $n \ge 2$, and every unit vector $\theta \in S^{n-1}$,
+\begin{equation}\label{eq:main-bp}
+  \vol_{n-1}\bigl(B_p^n \cap \theta^\perp\bigr)
+  \le \vol_{n-1}\bigl(B_p^n \cap H_*\bigr)
+  = \frac{\Gamma(1 + n/p)}{\Gamma(1 + (n-1)/p)}\,\vol_n(B_p^n)\,\frac{2^{\frac{1}{2} - \frac{1}{p}}}{2\Gamma(1 + 1/p)}.
+\end{equation}
+Equality holds if and only if $\theta \in \mathcal{O}(H_*)$.
+\end{theorem}
+
+\begin{theorem}[Quantitative Resilience of Szarek's Projection Inequality for $B_q^n$]\label{thm:main-bq}
+For every real $1 \le q \le \frac{101}{100} = 1.01$, every integer $n \ge 2$, and every unit vector $\theta \in S^{n-1}$,
+\begin{equation}\label{eq:main-bq}
+  \vol_{n-1}\bigl(P_{\theta^\perp} B_q^n\bigr)
+  \ge \vol_{n-1}\bigl(P_{H_*} B_q^n\bigr)
+  = \frac{q\,\bigl(2\Gamma(1+1/q)\bigr)^n}{2\,\Gamma\bigl(1 + (n-1)/q\bigr)}\,\frac{2^{\frac{1}{2} - \frac{1}{q}}}{\Gamma(1/q)},
+\end{equation}
+where $P_{H_*}$ denotes orthogonal projection onto $H_*$. Equality holds if and only if $\theta \in \mathcal{O}(H_*)$.
+\end{theorem}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_resilience_phase_diagrams.png}
+  \caption{Phase diagrams for global optimality of $H_* = (1,1,0,\dots,0)^\perp$. (a) Central sections of $B_p^n$: Theorem~\ref{thm:main-bp} lowers the Eskenazis--Nayar--Tkocz threshold $p > 10^{15}$ by $13$ orders of magnitude to $p \ge 100$, within a factor $< 3.81$ of Oleszkiewicz's sharp obstruction $p_0 \approx 26.265$. (b) Projections of $B_q^n$: Theorem~\ref{thm:main-bq} widens $1 < q < 1 + 10^{-12}$ by $10$ orders of magnitude to $1 \le q \le 1.01$ toward Barthe--Naor's exact threshold $q_0 = 4/3$.}
+  \label{fig:phase}
+\end{figure}
+
+Figure~\ref{fig:phase} displays the full phase landscapes for both problems. Behind Theorems~\ref{thm:main-bp} and~\ref{thm:main-bq} lie two structural theorems valid for all exponents without restriction. Throughout, for $p > 0$ we let $X_1^{(p)}, X_2^{(p)}, \dots$ be i.i.d.\ with density $f_p(x) = \frac{e^{-|x|^p}}{2\Gamma(1+1/p)}$ and characteristic function $\varphi_p(u) := \E[\cos(u X_1^{(p)})]$; for $q > 1$ we let $W_i^{(q)} := \sgn(X_i^{(q)})|X_i^{(q)}|^{q-1}$ with characteristic function $\tilde\varphi_q(u) := \E[\cos(u W_1^{(q)})]$ and H\"older conjugate $q' = q/(q-1)$.
+
+\begin{theorem}[Conjugate Duality and $\mathrm{Exp}(1)$ Sine Representation]\label{thm:duality}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Two-coordinate duality:} For all $p > 0$, $q > 1$, and $(a,b) \in \R^2 \setminus \{(0,0)\}$,
+  \begin{equation}\label{eq:two-coord-duality}
+    f_{a X_1^{(p)} + b X_2^{(p)}}(0) = \frac{1}{2\Gamma(1 + 1/p)\,\|(a,b)\|_p},
+    \qquad
+    \E\bigl|a W_1^{(q)} + b W_2^{(q)}\bigr| = \frac{\|(a,b)\|_{q'}}{\Gamma(1/q)}.
+  \end{equation}
+  In particular, the exact Gaussian crossing $q_0 = 4/3$ of Barthe--Naor arises algebraically from Euler's reflection identity $\Gamma(\tfrac{3}{4})\Gamma(\tfrac{5}{4}) = \frac{\pi}{2\sqrt{2}}$.
+  \item \textbf{$\mathrm{Exp}(1)$ sine representation:} Let $T \sim \mathrm{Exp}(1)$. For every $p > 0$ and every $u > 0$,
+  \begin{equation}\label{eq:exp1-sine}
+    \varphi_p(u) = \frac{1}{u\,\Gamma(1 + 1/p)}\,\E\bigl[\sin\bigl(u\,T^{1/p}\bigr)\bigr].
+  \end{equation}
+  Consequently, uniformly over all $u > 0$,
+  \begin{equation}\label{eq:uniform-sandwiches}
+    |\varphi_p(u)| \le \frac{1}{u\,\Gamma(1 + 1/p)},
+    \qquad
+    \left|\varphi_p(u) - \frac{\sinc(u)}{\Gamma(1 + 1/p)}\right| \le \frac{\E|T^{1/p} - 1|}{\Gamma(1 + 1/p)},
+  \end{equation}
+  where $\sinc(u) = \frac{\sin u}{u}$ and $\E|T^{1/p}-1| = 1 - 2e^{-1} + \Gamma(1+1/p) - 2\gamma(1+1/p, 1) = O(1/p)$ with no logarithmic factor.
+  \item \textbf{Pointwise-monotone $L^1$ and $L^2$ couplings for $B_q^n$:} For all $q > 1$ and $u \ge 0$, writing $\alpha = 1 - 1/q$,
+  \begin{equation}\label{eq:q-coupling}
+    \bigl|\tilde\varphi_q(u) - \cos(u)\bigr| \le u\,d_1(q),
+    \qquad
+    d_1(q) := \E\bigl||W_1^{(q)}| - 1\bigr| = \frac{2\gamma(1-\alpha,1) + 2e^{-1} - 1 - \Gamma(1-\alpha)}{\Gamma(1-\alpha)},
+  \end{equation}
+  and uniformly over all $n \ge 1$ and $\theta \in S^{n-1}$,
+  \begin{equation}\label{eq:q-l2-coupling}
+    \Bigl|\E\Bigl|\sum_{i=1}^n \theta_i W_i^{(q)}\Bigr| - \E\Bigl|\sum_{i=1}^n \theta_i \varepsilon_i\Bigr|\Bigr|
+    \le d_2(q) := \sqrt{\frac{\Gamma(2 - 1/q)}{\Gamma(1/q)} - \frac{2}{\Gamma(1/q)} + 1},
+  \end{equation}
+  where $\varepsilon_i$ are i.i.d.\ Rademacher signs.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Universal Non-Asymptotic Concavity Curvature for Case~2c]\label{thm:case2c-curvature}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Exact algebraic identities:} For arbitrary $x, y \in (0, 1)$, set $s_1 := \frac{1+x}{2}$, $r_1 := \frac{1}{s_1} = \frac{2}{1+x}$, and $r_*(y) := \frac{2}{1-y}$. Then
+  \begin{align}
+    s_1(r_1 - 2) + (1 - s_1)\bigl(r_*(y) - 2\bigr) &= \frac{y - x}{1 - y}, \label{eq:first-order-cancel}\\
+    \frac{1}{2}\Bigl[s_1(r_1 - 2)^2 + (1 - s_1)\bigl(r_*(y) - 2\bigr)^2\Bigr] &= \frac{x^2}{1+x} + \frac{(1-x)y^2}{(1-y)^2}. \label{eq:second-order-id}
+  \end{align}
+  \item \textbf{Non-asymptotic concavity curvature:} If in addition $a \ge 2$ is any real number, $x \in (0, 2^{1/a} - 1)$, and $y \in (0, 1)$ is defined implicitly by $(1+x)^a + (1-y)^a = 2$, then
+  \begin{equation}\label{eq:curvature-lb}
+    y - x \ge (a - 1)\,x^2.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Why the $10^{15}$ and $1 + 10^{-12}$ Barriers Collapse}
+
+Three structural bottlenecks forced the thresholds of~\cite{ENT2024} to $10^{15}$ and $1 + 10^{-12}$:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Eliminating the $\log p$ factor:} Bounding $|\varphi_p(u) - \sinc(u)|$ via the total-variation distance $\|f_p - \frac{1}{2}\mathbf{1}_{[-1,1]}\|_{L^1}$ incurs an unavoidable $\Theta((\log p)/p)$ error around $|x|=1$. Integrating by parts once in the Fourier integral converts $f_p$ directly to the $\mathrm{Exp}(1)$ law of $T = |X|^p$ (Theorem~\ref{thm:duality}(b)), simultaneously yielding the uniform $O(1/p)$ perturbation radius $\varepsilon_p \le 0.01014$ (at $p \ge 100$) and the global $1/(u\Gamma(1+1/p))$ decay envelope without any $\log p$ loss. The dual $L^1$ coupling radius $d_1(q)$ of Theorem~\ref{thm:duality}(c) evaluates to the same incomplete-gamma functional ($\le 0.01014$ at $q \le 1.01$).
+  \item \textbf{Exact two-coordinate duality instead of stability bootstrapping:} In the large-coordinate regime $s_1 = \theta_1^2 > \frac{1}{2}$, instead of invoking quantitative stability of Ball's or Szarek's inequalities around $H_*$ (which loses polynomial powers of the perturbation size), we partition the strip $s_1 \in (\frac{1}{2}, 2^{2/p-1})$ (resp.\ $(\frac{1}{2}, 2^{2/q'-1})$) by the exact two-coordinate norm threshold $s_1^a + s_2^a \ge 2^{1-a}$ ($a = p/2$ resp.\ $q'/2$). Above this curve (Case~2b), one-line unimodality/Jensen projection onto $(X_1, X_2)$ (resp.\ $(W_1, W_2)$) closes the bound with no loss via~\eqref{eq:two-coord-duality}.
+  \item \textbf{Second-order concavity curvature in Case~2c:} Below $s_1^a + s_2^a < 2^{1-a}$, every remaining coordinate weight $s_i$ ($i \ge 2$) is forced strictly below $\frac{1-y}{2}$ with $y \ge y_{\mathrm{lb}}(x) := x + 49 x^2$ (Theorem~\ref{thm:case2c-curvature}(b) with $a \ge 50$). Because $\Phi_p(r) = \ln B_p(1/r)$ is strictly decreasing on $[2, 13/5]$ and sits uniformly below $\Phi_p(r_*(y_{\mathrm{lb}}(x)))$ on $[13/5, \infty)$ (and dually $J_q(r) = F_q(1/r)$ is strictly increasing on $[2, 9/2]$ and sits uniformly above $J_q(r_*(y_{\mathrm{lb}}(x)))$ on $[9/2, \infty)$), replacing every $r_i$ ($i \ge 2$) by $r_*(y_{\mathrm{lb}}(x)) = \frac{2}{1 - (x + 49x^2)}$ handles both homogeneous and mixed-coordinate vectors simultaneously and factors out $x^2$ identically.
+\end{enumerate}
+
+\section{Probabilistic Reductions, Duality, and Monotonicity Lemmas}\label{sec:prelims}
+
+We record the exact Meyer--Pajor and Barthe--Naor probabilistic identities with all normalization constants derived from scratch, followed by the proofs of Theorem~\ref{thm:duality} and the parameter-monotonicity lemmas required to make our bounds valid uniformly over $p \in [100,\infty)$ and $q \in [1, 1.01]$.
+
+\subsection{Exact Probabilistic Identities for Sections and Projections}
+
+Let $X = (X_1^{(p)}, \dots, X_n^{(p)})$ have independent coordinates with density $f_p(x) = \frac{e^{-|x|^p}}{2\Gamma(1+1/p)}$, and set $c_p = 2\Gamma(1+1/p)$. The joint density of $X$ is $c_p^{-n} e^{-\|x\|_p^p}$, so integrating in polar shells of $B_p^n$ gives $\vol_n(B_p^n) = \frac{c_p^n}{\Gamma(1+n/p)}$. For any $\theta \in S^{n-1}$, the marginal density of $S_p = \sum_{i=1}^n \theta_i X_i^{(p)}$ at $0$ is
+\begin{equation}\label{eq:meyer-pajor}
+  f_{S_p}(0) = c_p^{-n} \int_{\theta^\perp} e^{-\|y\|_p^p}\,dy
+  = c_p^{-n} \Gamma\!\left(1 + \frac{n-1}{p}\right) \vol_{n-1}(B_p^n \cap \theta^\perp),
+\end{equation}
+yielding the exact Meyer--Pajor identity~\cite{MeyerPajor1988}:
+\[
+  \vol_{n-1}(B_p^n \cap \theta^\perp)
+  = \frac{\Gamma(1 + n/p)}{\Gamma(1 + (n-1)/p)}\,\vol_n(B_p^n)\,f_{S_p}(0).
+\]
+Thus maximizing $\vol_{n-1}(B_p^n \cap \theta^\perp)$ over $\theta \in S^{n-1}$ is equivalent to maximizing $f_{S_p}(0)$.
+
+Dually, for $q > 1$, let $g(x) = e^{-\|x\|_q^q}$ on $\R^n$. By the coarea formula applied to $x \mapsto \|x\|_q$ and Cauchy's projection formula $\vol_{n-1}(P_{\theta^\perp} B_q^n) = \frac{1}{2}\int_{\partial B_q^n} |\langle \nu(x), \theta\rangle|\,d\sigma(x)$,
+\[
+  \int_{\R^n} |\langle \nabla g(x), \theta \rangle|\,dx
+  = \int_0^\infty q t^{q-1} e^{-t^q} \cdot 2 t^{n-1} \vol_{n-1}(P_{\theta^\perp} B_q^n)\,dt
+  = 2\,\Gamma\!\left(1 + \frac{n-1}{q}\right) \vol_{n-1}(P_{\theta^\perp} B_q^n).
+\]
+On the other hand, $\nabla g(x) = -q e^{-\|x\|_q^q}(\sgn(x_i)|x_i|^{q-1})_{i=1}^n$, so
+\[
+  \int_{\R^n} |\langle \nabla g(x), \theta \rangle|\,dx
+  = q\,c_q^n\,\E\left|\sum_{i=1}^n \theta_i W_i^{(q)}\right|.
+\]
+Equating both expressions gives the exact Barthe--Naor identity~\cite{BartheNaor2002} for all $q > 1$:
+\begin{equation}\label{eq:barthe-naor}
+  \vol_{n-1}(P_{\theta^\perp} B_q^n)
+  = \frac{q\,\bigl(2\Gamma(1+1/q)\bigr)^n}{2\,\Gamma\bigl(1 + (n-1)/q\bigr)}\,\E\left|\sum_{i=1}^n \theta_i W_i^{(q)}\right|.
+\end{equation}
+Taking $q \to 1^+$ (where $\E[(|W_i^{(q)}| - 1)^2] = d_2(q)^2 = \frac{\Gamma(2-1/q)}{\Gamma(1/q)} - \frac{2}{\Gamma(1/q)} + 1 \to 0$, so $W_i^{(q)} \to \varepsilon_i$ in $L^2$) recovers the cross-polytope projection formula $\vol_{n-1}(P_{\theta^\perp} B_1^n) = \frac{2^{n-1}}{(n-1)!}\E|\sum_{i=1}^n \theta_i \varepsilon_i|$. For $q > 1$, minimizing $\vol_{n-1}(P_{\theta^\perp} B_q^n)$ over $\theta \in S^{n-1}$ is equivalent to minimizing $\E|S_q|$ where $S_q = \sum_{i=1}^n \theta_i W_i^{(q)}$.
+
+\subsection{Proof of Theorem~\ref{thm:duality}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:duality}]
+\textbf{Part (a).} For $B_p^n$ sections, if $a = 0$ then $f_{b X_2^{(p)}}(0) = \frac{f_p(0)}{|b|} = \frac{1}{2\Gamma(1+1/p)|b|}$; if $a, b \ne 0$, direct convolution gives
+\[
+  f_{a X_1^{(p)} + b X_2^{(p)}}(0)
+  = \int_{-\infty}^\infty \frac{f_p(x/a) f_p(-x/b)}{|ab|}\,dx
+  = \frac{2}{4\Gamma(1+1/p)^2 |ab|} \int_0^\infty \exp\!\left(-x^p\bigl(|a|^{-p} + |b|^{-p}\bigr)\right) dx.
+\]
+Substituting $t = x^p(|a|^{-p} + |b|^{-p})$ yields $\int_0^\infty e^{-t} \frac{t^{1/p - 1}}{p}\,dt = \Gamma(1+1/p)$ multiplied by $(|a|^{-p} + |b|^{-p})^{-1/p} = \frac{|ab|}{\|(a,b)\|_p}$, cancelling $|ab|$ and one factor of $\Gamma(1+1/p)$ to give the first identity in~\eqref{eq:two-coord-duality}.
+
+For $B_q^n$ projections, assume without loss of generality $a, b > 0$ (the case $ab = 0$ follows from $\E|W_1^{(q)}| = \frac{1}{\Gamma(1/q)}$). Conditioning on the independent symmetric signs of $W_1^{(q)}, W_2^{(q)}$ gives
+\[
+  \E\bigl|a W_1^{(q)} + b W_2^{(q)}\bigr|
+  = \frac{1}{2}\E\Bigl[\bigl(a|W_1^{(q)}| + b|W_2^{(q)}|\bigr) + \bigl|a|W_1^{(q)}| - b|W_2^{(q)}|\bigr|\Bigr]
+  = \E\Bigl[\max\bigl(a|W_1^{(q)}|, b|W_2^{(q)}|\bigr)\Bigr].
+\]
+Write $T_i = |X_i^{(q)}|^q \sim \mathrm{Gamma}(1/q, 1)$ (density $\frac{t^{1/q - 1} e^{-t}}{\Gamma(1/q)}$ on $(0,\infty)$), so $|W_i^{(q)}| = T_i^{1 - 1/q} = T_i^{1/q'}$. Setting $r = (a/b)^{q'}$, we have $b T_2^{1/q'} \le a T_1^{1/q'} \iff T_2 \le r T_1$, hence
+\[
+  \E\Bigl[a T_1^{1/q'}\mathbf{1}_{\{T_2 \le r T_1\}}\Bigr]
+  = \frac{a}{\Gamma(1/q)^2} \int_0^\infty t^{1/q'} \cdot t^{1/q - 1} e^{-t} \gamma\!\left(\frac{1}{q}, r t\right) dt
+  = \frac{a}{\Gamma(1/q)^2} \int_0^\infty e^{-t} \gamma\!\left(\frac{1}{q}, r t\right) dt,
+\]
+because $\frac{1}{q'} + \frac{1}{q} - 1 = 0$. Integrating by parts once with $u = \gamma(\frac{1}{q}, r t)$ and $dv = e^{-t}\,dt$ gives
+\[
+  \int_0^\infty e^{-t} \gamma\!\left(\frac{1}{q}, r t\right) dt
+  = \int_0^\infty e^{-t} \cdot r^{1/q} t^{1/q - 1} e^{-rt}\,dt
+  = \left(\frac{r}{1+r}\right)^{1/q} \Gamma\!\left(\frac{1}{q}\right).
+\]
+Since $\frac{r}{1+r} = \frac{a^{q'}}{a^{q'} + b^{q'}}$, adding the symmetric term with $a \leftrightarrow b$ and $r \leftrightarrow 1/r$ yields
+\begin{align*}
+  \E\bigl|a W_1^{(q)} + b W_2^{(q)}\bigr|
+  &= \frac{1}{\Gamma(1/q)}\left[a\left(\frac{a^{q'}}{a^{q'}+b^{q'}}\right)^{1/q} + b\left(\frac{b^{q'}}{a^{q'}+b^{q'}}\right)^{1/q}\right] \\
+  &= \frac{a^{q'} + b^{q'}}{\Gamma(1/q)\,(a^{q'}+b^{q'})^{1/q}}
+  = \frac{\|(a,b)\|_{q'}}{\Gamma(1/q)},
+\end{align*}
+using $1 + \frac{q'}{q} = q'$ and $1 - \frac{1}{q} = \frac{1}{q'}$. Setting $a = b = \frac{1}{\sqrt{2}}$ gives
+\[
+  F_q\!\left(\frac{1}{2}\right) = \frac{2^{\frac{1}{2}-\frac{1}{q}}}{\Gamma(1/q)},
+\]
+while the Gaussian limit is $F_q(0^+) = \sqrt{\frac{2}{\pi}\E[(W_1^{(q)})^2]} = \sqrt{\frac{2}{\pi}\frac{\Gamma(2-1/q)}{\Gamma(1/q)}}$. They coincide if and only if $\Gamma(1/q)\Gamma(2-1/q) = \pi 2^{-2/q}$; at $q_0 = 4/3$, Euler's reflection formula gives $\Gamma(\tfrac{3}{4})\Gamma(\tfrac{5}{4}) = \frac{1}{4}\Gamma(\tfrac{3}{4})\Gamma(\tfrac{1}{4}) = \frac{\pi}{4\sin(\pi/4)} = \frac{\pi}{2\sqrt{2}} = \pi 2^{-3/2} = \pi 2^{-2/q_0}$.
+
+\textbf{Part (b).} For any $u > 0$, integrating by parts on $(0,\infty)$ gives
+\[
+  \varphi_p(u)
+  = \frac{1}{\Gamma(1+1/p)} \int_0^\infty \cos(u x)\,e^{-x^p}\,dx
+  = \frac{1}{u\,\Gamma(1+1/p)} \int_0^\infty \sin(u x)\,p x^{p-1} e^{-x^p}\,dx.
+\]
+Substituting $t = x^p$ ($dt = p x^{p-1}\,dx$, $x = t^{1/p}$) yields~\eqref{eq:exp1-sine}. Since $|\sin(u T^{1/p})| \le 1$, we obtain $|\varphi_p(u)| \le \frac{1}{u\Gamma(1+1/p)}$. Moreover, since $|\sin(u T^{1/p}) - \sin(u)| \le u|T^{1/p} - 1|$, dividing by $u\Gamma(1+1/p)$ gives~\eqref{eq:uniform-sandwiches}. Splitting at $t = 1$ evaluates $\E|T^{1/p} - 1| = \int_0^1 (1 - t^{1/p}) e^{-t}\,dt + \int_1^\infty (t^{1/p} - 1) e^{-t}\,dt = (1 - 2e^{-1}) + \Gamma(1+1/p) - 2\gamma(1+1/p, 1)$.
+
+\textbf{Part (c).} Because $\cos$ is $1$-Lipschitz,
+\[
+  |\tilde\varphi_q(u) - \cos(u)| = \bigl|\E[\cos(u|W_1^{(q)}|) - \cos(u)]\bigr| \le u\,\E\bigl||W_1^{(q)}| - 1\bigr| = u\,d_1(q).
+\]
+Using $|W_1^{(q)}| = T^\alpha$ with $T \sim \mathrm{Gamma}(1-\alpha, 1)$ ($\alpha = 1 - 1/q$), splitting at $t = 1$ gives
+\begin{equation}\label{eq:d1-integral}
+\begin{aligned}
+  d_1(q) &= \frac{1}{\Gamma(1-\alpha)}\left[\int_0^1 (t^{-\alpha} - 1) e^{-t}\,dt + \int_1^\infty (1 - t^{-\alpha}) e^{-t}\,dt\right] \\
+  &= \frac{2\gamma(1-\alpha, 1) + 2e^{-1} - 1 - \Gamma(1-\alpha)}{\Gamma(1-\alpha)}.
+\end{aligned}
+\end{equation}
+Finally, coupling $W_i^{(q)} = \varepsilon_i |W_i^{(q)}|$ with independent Rademacher signs $\varepsilon_i$ and applying the reverse triangle inequality and Cauchy--Schwarz gives
+\[
+  \Bigl|\E\Bigl|\sum_{i=1}^n \theta_i W_i^{(q)}\Bigr| - \E\Bigl|\sum_{i=1}^n \theta_i \varepsilon_i\Bigr|\Bigr|
+  \le \E\Bigl|\sum_{i=1}^n \theta_i \varepsilon_i\bigl(|W_i^{(q)}| - 1\bigr)\Bigr|
+  \le \left(\sum_{i=1}^n \theta_i^2 \E\bigl[(|W_i^{(q)}|-1)^2\bigr]\right)^{1/2} = d_2(q). \qedhere
+\]
+\end{proof}
+
+\subsection{Uniform Parameter Monotonicity on $p \in [100,\infty)$ and $q \in [1, 1.01]$}
+
+To certify Theorems~\ref{thm:main-bp} and~\ref{thm:main-bq} simultaneously for all real $p \ge 100$ and all real $q \in [1, 1.01]$ with a single finite rational computation, we establish elementary monotonicity of every moment, normalizer, and perturbation radius entering our Fourier envelopes.
+
+\begin{lemma}[Uniform Monotonicity across $p \ge 100$ and $q \in {[1, 1.01]}$]\label{lem:monotonicity}
+Let $m_{2k}(p) = \E[(X_1^{(p)})^{2k}] = \frac{\Gamma(1 + (2k+1)/p)}{(2k+1)\Gamma(1+1/p)}$ and $m_{2k}(q) = \E[(W_1^{(q)})^{2k}] = \frac{\Gamma(1 + (2k-1)\alpha)}{\Gamma(1-\alpha)}$ where $\alpha = 1 - 1/q$. Define the two-point constants
+\[
+  B_p\!\left(\frac{1}{2}\right) = \frac{2^{\frac{1}{2}-\frac{1}{p}}}{2\Gamma(1+1/p)},
+  \qquad
+  F_q\!\left(\frac{1}{2}\right) = \frac{2^{\frac{1}{2}-\frac{1}{q}}}{\Gamma(1/q)}.
+\]
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item For all real $p \ge 100$:
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+      \item $\Gamma(1 + 1/p)$ is strictly increasing in $p$, hence $\Gamma(1 + 1/100) \le \Gamma(1+1/p) \le 1$;
+      \item $B_p(\frac{1}{2})$ is strictly increasing in $p$, hence $B_{100}(\frac{1}{2}) \le B_p(\frac{1}{2}) \le 2^{-1/2}$;
+      \item for every $k \in \{1, 2, 3, 4, 5, 6\}$, $m_{2k}(p)$ is strictly increasing in $p$, hence $m_{2k}(100) \le m_{2k}(p) \le \frac{1}{2k+1}$;
+      \item $\varepsilon_p = \frac{\E|T^{1/p}-1|}{\Gamma(1+1/p)}$ is strictly decreasing in $p$, hence $\varepsilon_p \le \varepsilon_{100}$.
+    \end{itemize}
+  \item For all real $q \in [1, \frac{101}{100}]$ (i.e.\ $\alpha \in [0, \frac{1}{101}]$):
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+      \item $\Gamma(1/q)$ is strictly increasing in $q$, hence $1 \le \Gamma(1/q) \le \Gamma(\frac{100}{101})$;
+      \item $F_q(\frac{1}{2})$ is strictly increasing in $q$, hence $2^{-1/2} \le F_q(\frac{1}{2}) \le F_{1.01}(\frac{1}{2})$;
+      \item for every $k \in \{1, 2, 3, 4\}$, $m_{2k}(q)$ is strictly decreasing in $q$, hence $m_{2k}(1.01) \le m_{2k}(q) \le 1$;
+      \item $d_1(q) \le 2\gamma(\frac{100}{101}, 1) + 2e^{-1} - 1 - \Gamma(\frac{100}{101}) =: \bar{d}_1$.
+    \end{itemize}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Recall the digamma function $\psi(z) = \Gamma'(z)/\Gamma(z)$, satisfying $\psi(1) = -\gamma \in (-0.58, -0.577)$ and $\psi'(z) = \sum_{n=0}^\infty (z+n)^{-2} > 0$, so $\psi$ is strictly increasing and $\psi'(z) \le \psi'(1) = \frac{\pi^2}{6} < 1.65$ for all $z \ge 1$.
+
+\textbf{Part (a).} Set $x = 1/p \in (0, \frac{1}{100}]$. For all $z \in [1, 1.13]$, $\psi(z) \le -\gamma + \frac{\pi^2}{6}(z-1) \le -0.577 + 1.65\cdot 0.13 < -0.36 < 0$.
+Thus $\frac{d}{dx}\ln\Gamma(1+x) = \psi(1+x) < 0$, so $\Gamma(1+1/p)$ increases in $p$. Next,
+\[
+  \frac{d}{dx}\ln B_p\!\left(\tfrac{1}{2}\right) = -\ln 2 - \psi(1+x) \le -\ln 2 - \psi(1) = -\ln 2 + \gamma < -0.11 < 0,
+\]
+so $B_p(\frac{1}{2})$ increases in $p$ toward $B_\infty(\frac{1}{2}) = 2^{-1/2}$. For each $k \in \{1,\dots,6\}$, we have $(2k+1)x \le \frac{13}{100}$ and hence
+\[
+  \frac{d}{dx}\ln m_{2k}(p) = (2k+1)\psi\bigl(1+(2k+1)x\bigr) - \psi(1+x)
+  \le -2k\gamma + \frac{\pi^2}{6}(2k+1)^2 \frac{1}{100}.
+\]
+Direct inspection across $k \in \{1,\dots,6\}$ gives $-2k\gamma + \frac{1.65(2k+1)^2}{100} \le -1.00 < 0$ (ranging from $-1.005$ at $k=1$ to $-4.13$ at $k=6$), so $m_{2k}(p)$ strictly increases in $p$ toward $\lim_{p\to\infty} m_{2k}(p) = \frac{1}{2k+1}$. Finally, for every fixed $t > 0$, $|t^{1/p} - 1|$ is strictly decreasing in $p$ (as $1 - t^{1/p}$ decreases on $(0,1)$ and $t^{1/p}-1$ decreases on $(1,\infty)$), so $\E|T^{1/p}-1|$ decreases in $p$, and dividing by the increasing function $\Gamma(1+1/p)$ shows $\varepsilon_p$ strictly decreases in $p$.
+
+\textbf{Part (b).} Set $x = 1/q = 1 - \alpha \in [\frac{100}{101}, 1]$. Since $\psi(x) \le \psi(1) = -\gamma < 0$, $\Gamma(x)$ decreases in $x$ (increases in $q$), so $\Gamma(1/q) \ge 1$. For $F_q(\frac{1}{2})$, we have $\frac{d}{dx}\ln F_q(\frac{1}{2}) = -(\ln 2 + \psi(x))$. For every $t \in [\frac{100}{101}, 1]$ and every integer $n \ge 1$, we have $t + n > n > 0$, hence $(t+n)^{-2} < n^{-2}$ and therefore
+\[
+  \psi'(t) = t^{-2} + \sum_{n=1}^\infty (t+n)^{-2}
+  < \left(\frac{101}{100}\right)^2 + \sum_{n=1}^\infty \frac{1}{n^2}
+  = \frac{10201}{10000} + \frac{\pi^2}{6}.
+\]
+Integrating $\psi'$ over $[x, 1]$ gives
+\[
+  \ln 2 + \psi(x) \ge \ln 2 - \gamma - \frac{1}{101}\left(\frac{10201}{10000} + \frac{\pi^2}{6}\right) > 0.08 > 0
+\]
+(machine-checked in \texttt{C02} and Lean~4 \texttt{fq\_half\_monotone\_digamma\_margin}), so $F_q(\frac{1}{2})$ strictly increases in $q$. For $k \in \{1,2,3,4\}$ and $\alpha \in [0, \frac{1}{101}]$, $1 + (2k-1)\alpha \le 1 + \frac{7}{101} < 1.07$, where $\psi(1+(2k-1)\alpha) < -0.46 < 0$ and $\psi(1-\alpha) \le -\gamma < 0$, so $\frac{d}{d\alpha}\ln m_{2k}(q) = (2k-1)\psi(1+(2k-1)\alpha) + \psi(1-\alpha) < 0$; thus $m_{2k}(q)$ decreases in $q$ from $m_{2k}(1) = 1$. Finally, in~\eqref{eq:d1-integral}, for every $t \in (0,1)$ the integrand $(t^{-\alpha}-1)e^{-t} \ge 0$ is pointwise strictly increasing in $\alpha$, and for every $t \in (1,\infty)$ the integrand $(1-t^{-\alpha})e^{-t} \ge 0$ is likewise pointwise strictly increasing in $\alpha$; since $\Gamma(1-\alpha) \ge 1$, dropping the denominator gives $d_1(q) \le \bar{d}_1$ for all $q \in [1, 1.01]$.
+\end{proof}
+
+\section{Unified Four-Case Architecture and Case~2c Curvature}\label{sec:architecture}
+
+For any unit vector $\theta \in S^{n-1}$, permute coordinates so that $\theta_1^2 \ge \theta_2^2 \ge \dots \ge \theta_n^2 \ge 0$, and write $s_i = \theta_i^2$ ($\sum_{i=1}^n s_i = 1$) and $r_i = 1/s_i$ whenever $s_i > 0$. Define the one-dimensional Ball--H\"older and Haagerup functionals for $r \ge 1$ ($s = 1/r \in (0,1]$):
+\begin{align}
+  I_p(r) = B_p(1/r) &:= \frac{\sqrt{r}}{\pi} \int_0^\infty |\varphi_p(u)|^r\,du, & \Phi_p(r) &:= \ln I_p(r), \label{eq:def-Ip}\\
+  J_q(r) = F_q(1/r) &:= \frac{2}{\pi\sqrt{r}} \int_0^\infty \frac{1 - |\tilde\varphi_q(u)|^r}{u^2}\,du. \label{eq:def-Jq}
+\end{align}
+By Plancherel's identity and~\eqref{eq:two-coord-duality}, $I_p(2) = B_p(\frac{1}{2}) = f_{(X_1^{(p)}+X_2^{(p)})/\sqrt{2}}(0)$ and $J_q(2) = F_q(\frac{1}{2}) = \E|(W_1^{(q)}+W_2^{(q)})/\sqrt{2}|$.
+
+\begin{lemma}[Ball's H\"older Bound and Haagerup's AM--GM Bound]\label{lem:holder-haagerup}
+For every $p > 0$, every $q > 1$, and every $\theta \in S^{n-1}$ with $s_1 < 1$ (so at least two $\theta_i$ are nonzero):
+\begin{equation}\label{eq:holder-haagerup}
+  \ln f_{S_p}(0) \le \sum_{i : s_i > 0} s_i\,\Phi_p(1/s_i),
+  \qquad
+  \E|S_q| \ge \sum_{i : s_i > 0} s_i\,J_q(1/s_i).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $|\varphi_p(u)| \le \frac{1}{u\Gamma(1+1/p)}$ by~\eqref{eq:uniform-sandwiches}, whenever at least two $\theta_i$ are nonzero the product $\prod_{i=1}^n \varphi_p(\theta_i u)$ lies in $L^1(\R)$. Fourier inversion and H\"older's inequality with exponents $r_i = 1/s_i$ ($\sum s_i = 1$) give
+\[
+  f_{S_p}(0)
+  = \frac{1}{\pi}\int_0^\infty \prod_{i:s_i>0} \varphi_p(\theta_i u)\,du
+  \le \prod_{i:s_i>0} \left(\frac{1}{\pi}\int_0^\infty |\varphi_p(\theta_i u)|^{1/s_i}\,du\right)^{s_i}
+  = \prod_{i:s_i>0} B_p(s_i)^{s_i},
+\]
+by the substitution $v = |\theta_i| u$. Taking logarithms gives the first inequality in~\eqref{eq:holder-haagerup}.
+
+For $S_q$, since $S_q$ is symmetric with $\E|S_q| < \infty$, the identity $|z| = \frac{2}{\pi}\int_0^\infty \frac{1-\cos(uz)}{u^2}\,du$ and Fubini's theorem yield $\E|S_q| = \frac{2}{\pi}\int_0^\infty \frac{1 - \prod \tilde\varphi_q(\theta_i u)}{u^2}\,du$. By weighted AM--GM,
+\[
+  \prod_{i:s_i>0} \tilde\varphi_q(\theta_i u)
+  \le \prod_{i:s_i>0} \bigl(|\tilde\varphi_q(\theta_i u)|^{1/s_i}\bigr)^{s_i}
+  \le \sum_{i:s_i>0} s_i |\tilde\varphi_q(\theta_i u)|^{1/s_i}.
+\]
+Subtracting from $1$, dividing by $u^2$, integrating over $(0,\infty)$, and substituting $v = |\theta_i| u$ in each summand produces the second inequality in~\eqref{eq:holder-haagerup}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_valley_and_duality.png}
+  \caption{The negative-kurtosis mechanism behind Case~1. (a) $B_p(s) - B_p(\frac{1}{2})$ stays strictly negative on $(0,\frac{1}{2})$ down to $p = 27$ (near $p_0$), driven by the initial Edgeworth slope $\frac{\kappa_4(X^{(p)})}{8} < -\frac{1}{8}$. (b) Dually, $F_q(s) - F_q(\frac{1}{2})$ stays strictly positive on $(0,\frac{1}{2})$ up to $q_0 = 4/3$, driven by $-\frac{\kappa_4(W^{(q)})}{24} > 0$.}
+  \label{fig:valley}
+\end{figure}
+
+\subsection{The Symmetric Four-Case Partition of $S^{n-1}$}
+
+Fix $a = p/2 \ge 50$ for Theorem~\ref{thm:main-bp}, or $a = q'/2 \ge 101/2 > 50$ for Theorem~\ref{thm:main-bq} (with $q \in (1, 1.01]$). Every ordered weight vector $s_1 \ge s_2 \ge \dots \ge s_n \ge 0$ ($\sum s_i = 1$) falls into exactly one of four exhaustive cases:
+\begin{description}[leftmargin=1.5em,style=nextline]
+  \item[Case 1 ($s_1 \le \frac{1}{2}$):] Every active coordinate satisfies $r_i = 1/s_i \ge 2$. By Lemma~\ref{lem:holder-haagerup}, it suffices to prove $I_p(r) < I_p(2)$ (resp.\ $J_q(r) > J_q(2)$) for all $r > 2$ (equality occurs if and only if every active $s_i = \frac{1}{2}$, i.e.\ $\theta \in \mathcal{O}(H_*)$).
+  \item[Case 2a ($s_1 \ge 2^{1/a - 1}$):] For Theorem~\ref{thm:main-bp}, $X_1^{(p)}$ has symmetric strictly unimodal density $f_p(t) < f_p(0)$ ($t \ne 0$). Letting $R = \sum_{i\ge 2} \theta_i X_i^{(p)}$,
+  \[
+    f_{S_p}(0) = \E\bigl[f_{\theta_1 X_1}(-R)\bigr] \le f_{\theta_1 X_1}(0) = \frac{1}{2\sqrt{s_1}\,\Gamma(1+1/p)} \le \frac{2^{\frac{1}{2}-\frac{1}{p}}}{2\Gamma(1+1/p)} = I_p(2);
+  \]
+  the inequality is strict because either $s_1 = 1 > 2^{1/a-1}$ (strict second step) or $R \ne 0$ (strict first step). Dually, for Theorem~\ref{thm:main-bq} ($q > 1$), letting $R = \sum_{i\ge 2} \theta_i W_i^{(q)}$, Jensen's inequality gives
+  \[
+    \E|S_q| = \E_{W_1}\bigl[\E_R|\theta_1 W_1 + R|\bigr] \ge \E|\theta_1 W_1| = \frac{\sqrt{s_1}}{\Gamma(1/q)} \ge \frac{2^{\frac{1}{2}-\frac{1}{q}}}{\Gamma(1/q)} = J_q(2),
+  \]
+  again strictly since either $s_1 = 1 > 2^{1/a-1}$ or $R \ne 0$ has full support on $\R$.
+  \item[Case 2b ($\frac{1}{2} < s_1 < 2^{1/a - 1}$ and $s_1^a + s_2^a \ge 2^{1-a}$):] For Theorem~\ref{thm:main-bp}, the two-coordinate sum $U = \theta_1 X_1^{(p)} + \theta_2 X_2^{(p)}$ is the convolution of two symmetric strictly log-concave densities, hence symmetric and strictly log-concave (by the Pr\'ekopa--Leindler inequality), and in particular strictly unimodal ($f_U(t) < f_U(0)$ for $t \ne 0$). Letting $R' = \sum_{i\ge 3}\theta_i X_i^{(p)}$, Theorem~\ref{thm:duality}(a) gives $f_{S_p}(0) = \E[f_U(-R')] \le f_U(0) = \frac{1}{2\Gamma(1+1/p)(s_1^a + s_2^a)^{1/(2a)}} \le I_p(2)$. Because $t \mapsto t^a$ is strictly convex on $[0,1]$ and $s_1 > \frac{1}{2}$, if $s_1^a + s_2^a = 2^{1-a}$ then necessarily $s_1 + s_2 < 1$ (since $s_1^a + (1-s_1)^a > 2^{1-a}$), forcing $R' \ne 0$ and strict inequality $f_{S_p}(0) < f_U(0) = I_p(2)$. Dually, for Theorem~\ref{thm:main-bq}, Jensen's inequality and Theorem~\ref{thm:duality}(a) give $\E|S_q| \ge \E|\theta_1 W_1^{(q)} + \theta_2 W_2^{(q)}| = \frac{(s_1^a + s_2^a)^{1/(2a)}}{\Gamma(1/q)} \ge J_q(2)$, strictly for the exact same reason.
+  \item[Case 2c ($\frac{1}{2} < s_1 < 2^{1/a - 1}$ and $s_1^a + s_2^a < 2^{1-a}$):] Write $s_1 = \frac{1+x}{2}$ with $x \in (0, 2^{1/a} - 1)$ and define $y \in (0,1)$ by $(1+x)^a + (1-y)^a = 2$. Then for every $i \ge 2$ with $s_i > 0$, we have $s_i \le s_2 < \frac{1-y}{2}$, hence $r_i = 1/s_i > r_*(y) := \frac{2}{1-y}$.
+\end{description}
+
+\subsection{Proof of Theorem~\ref{thm:case2c-curvature}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:case2c-curvature}]
+\textbf{Part (a).} For arbitrary $x, y \in (0, 1)$, substituting $s_1 = \frac{1+x}{2}$, $1 - s_1 = \frac{1-x}{2}$, $r_1 - 2 = \frac{-2x}{1+x}$, and $r_*(y) - 2 = \frac{2y}{1-y}$ yields
+\[
+  s_1(r_1 - 2) + (1 - s_1)\bigl(r_*(y) - 2\bigr) = -x + \frac{(1-x)y}{1-y} = \frac{-x(1-y) + (1-x)y}{1-y} = \frac{y - x}{1 - y},
+\]
+which is~\eqref{eq:first-order-cancel}, and
+\[
+  \frac{1}{2}\Bigl[s_1(r_1 - 2)^2 + (1 - s_1)\bigl(r_*(y) - 2\bigr)^2\Bigr]
+  = \frac{1}{2}\left[\frac{1+x}{2}\cdot\frac{4x^2}{(1+x)^2} + \frac{1-x}{2}\cdot\frac{4y^2}{(1-y)^2}\right]
+  = \frac{x^2}{1+x} + \frac{(1-x)y^2}{(1-y)^2},
+\]
+which is~\eqref{eq:second-order-id}.
+
+\textbf{Part (b).} Set $w := (1+x)^a - 1 \in (0,1)$, so that $1 - y = (1 - w)^{1/a}$. Because $a \ge 2$ and $x > 0$, the function $g(t) = (1+t)^a$ satisfies $g'''(t) = a(a-1)(a-2)(1+t)^{a-3} \ge 0$ on $[0, x]$; hence by Taylor's theorem with Lagrange remainder at $t = 0$,
+\begin{equation}\label{eq:bernoulli-quad}
+  w = (1+x)^a - 1 \ge a x + \frac{a(a-1)}{2} x^2 \ge a x.
+\end{equation}
+Similarly, $h(u) = (1 - u)^{1/a}$ on $[0, 1)$ satisfies $h'(u) = -\frac{1}{a}(1-u)^{1/a - 1}$, $h''(u) = -\frac{a-1}{a^2}(1-u)^{1/a - 2}$, and $h'''(u) = -\frac{(a-1)(2a-1)}{a^3}(1-u)^{1/a - 3} < 0$ for all $u \in [0, 1)$. Therefore $h''(u) \le h''(0) = -\frac{a-1}{a^2}$ everywhere on $[0, w]$, and Taylor's theorem at $u = 0$ yields
+\[
+  1 - y = (1 - w)^{1/a} \le 1 - \frac{w}{a} - \frac{a-1}{2a^2} w^2
+  \implies y \ge \frac{w}{a} + \frac{a-1}{2a^2} w^2.
+\]
+Substituting both bounds from~\eqref{eq:bernoulli-quad} gives
+\[
+  y \ge \left(x + \frac{a-1}{2} x^2\right) + \frac{a-1}{2a^2}(a x)^2 = x + (a - 1) x^2,
+\]
+proving~\eqref{eq:curvature-lb}. The algebraic identities and integer-exponent Bernoulli steps are formalized constructively in Lean~4 (\texttt{CubeSlicingLqResilience.lean}, Section~3).
+\end{proof}
+
+\subsection{Universal Mixed-Coordinate Reduction for Case~2c}
+
+For a general Case~2c vector $\theta \in S^{n-1}$, some trailing coordinates $i \ge 2$ may lie inside the monotone window $[r_*(y_{\mathrm{lb}}(x)), r_{\mathrm{cut}})$ while other coordinates $j \ge 2$ lie in the tail $[r_{\mathrm{cut}}, \infty)$, where $\Phi_p$ is no longer monotone (it rises gently from its valley floor around $r \approx 3.3$ toward $\Phi_p(\infty)$; see Figure~\ref{fig:valley}(a)). Theorem~\ref{thm:case2c-curvature} resolves this mixed-coordinate geometry cleanly.
+
+\begin{proposition}[Universal Case~2c Reduction]\label{prop:case2c-reduction}
+Suppose $a \ge 50$, so $x \in (0, 2^{1/a} - 1) \subset (0, x_{\max}]$ with $x_{\max} := \frac{14}{1000}$. Define $y_{\mathrm{lb}}(x) := x + 49 x^2 \le y_{\mathrm{lb},\max} := \frac{23604}{1000000}$ and $r_{2,\mathrm{lb}}(x) := r_*(y_{\mathrm{lb}}(x)) = \frac{2}{1 - y_{\mathrm{lb}}(x)} \le r_{2,\mathrm{lb},\max} := \frac{2}{1 - y_{\mathrm{lb},\max}} < \frac{205}{100} < \frac{11}{5}$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Slicing ($p \ge 100$):} Suppose there exist constants $\alpha_{\mathrm{lo}} > 0$, $\alpha_{\mathrm{up}} > 0$, $C_2 \ge 0$, and $G_p > 0$ such that:
+  \begin{enumerate}[label=\textup{(\roman*)}]
+    \item $\Phi_p'(r) < 0$ for all $r \in [2, \frac{13}{5}]$, with $-\Phi_p'(2) \in [\alpha_{\mathrm{lo}}, \alpha_{\mathrm{up}}]$;
+    \item $\Phi_p''(r) \le C_2$ for all $r \in [r_{\mathrm{lo}}, \frac{11}{5}]$, where $r_{\mathrm{lo}} = \frac{1972}{1000} < 2^{49/50}$;
+    \item $\Phi_p(r) - \Phi_p(2) \le -G_p$ for all $r \ge \frac{13}{5}$, where $G_p > \alpha_{\mathrm{up}}(r_{2,\mathrm{lb},\max} - 2) + \frac{1}{16}(r_{2,\mathrm{lb},\max} - 2)^2$;
+    \item $49\,\alpha_{\mathrm{lo}} > C_2 \left(1 + \frac{(1 + 49 x_{\max})^2}{(1 - y_{\mathrm{lb},\max})^2}\right)$.
+  \end{enumerate}
+  Then $\sum_{i:s_i>0} s_i \Phi_p(1/s_i) < \Phi_p(2)$ for every Case~2c vector $\theta \in S^{n-1}$.
+  \item \textbf{Projections ($1 < q \le 1.01$):} Suppose there exist constants $\beta_{\mathrm{lo}} > 0$, $M_{q,2.05} \ge 0$, $D_2 \ge 0$, and $G_q > 0$ such that:
+  \begin{enumerate}[label=\textup{(\roman*)}]
+    \item $J_q'(r) > 0$ for all $r \in [2, \frac{9}{2}]$, with $J_q'(2) \ge \beta_{\mathrm{lo}}$ and $J_q'(r) \le M_{q,2.05}$ on $[2, \frac{205}{100}]$;
+    \item $-J_q''(r) \le D_2$ for all $r \in [r_{\mathrm{lo}}, \frac{5}{2}]$;
+    \item $J_q(r) - J_q(2) \ge G_q$ for all $r \ge \frac{9}{2}$, where $G_q > M_{q,2.05}(r_{2,\mathrm{lb},\max} - 2)$;
+    \item $49\,\beta_{\mathrm{lo}} > D_2 \left(1 + \frac{(1 + 49 x_{\max})^2}{(1 - y_{\mathrm{lb},\max})^2}\right)$.
+  \end{enumerate}
+  Then $\sum_{i:s_i>0} s_i J_q(1/s_i) > J_q(2)$ for every Case~2c vector $\theta \in S^{n-1}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Because $(1.014)^{50} > 2$ (Lean~4 \texttt{strip\_width\_all\_ge\_50}), we have $x < 2^{1/a} - 1 \le 2^{1/50} - 1 < x_{\max}$, and $r_1 = \frac{2}{1+x} > 2^{1-1/a} \ge 2^{49/50} > r_{\mathrm{lo}}$ (\texttt{r\_lo\_all\_ge\_50}). By Theorem~\ref{thm:case2c-curvature}(b), every $i \ge 2$ with $s_i > 0$ satisfies $r_i > r_*(y) \ge r_{2,\mathrm{lb}}(x) \in (2, r_{2,\mathrm{lb},\max}]$.
+
+\textbf{Part (a).} We first show that $\Phi_p(r_i) \le \Phi_p(r_{2,\mathrm{lb}}(x))$ for every $i \ge 2$ regardless of whether $r_i < \frac{13}{5}$ or $r_i \ge \frac{13}{5}$. If $r_i \in [r_{2,\mathrm{lb}}(x), \frac{13}{5}]$, this holds by~(i). If $r_i \ge \frac{13}{5}$, then by~\eqref{eq:phi-derivatives} in Section~\ref{sec:cert},
+\begin{equation}\label{eq:phi-pp-lb}
+  \Phi_p''(r) = -\frac{1}{2r^2} + \Var_{\mu_r}\bigl(\ln|\varphi_p|\bigr) \ge -\frac{1}{2r^2} \ge -\frac{1}{8} \qquad \text{for all } r \ge 2.
+\end{equation}
+Integrating~\eqref{eq:phi-pp-lb} twice from $2$ to $r_{2,\mathrm{lb}}(x) \le r_{2,\mathrm{lb},\max}$ and using~(iii) gives
+\[
+  \Phi_p(r_{2,\mathrm{lb}}(x)) - \Phi_p(2)
+  \ge -\alpha_{\mathrm{up}}(r_{2,\mathrm{lb},\max} - 2) - \frac{1}{16}(r_{2,\mathrm{lb},\max} - 2)^2
+  > -G_p \ge \Phi_p(r_i) - \Phi_p(2).
+\]
+Thus $\Phi_p(r_i) \le \Phi_p(r_{2,\mathrm{lb}}(x))$ unconditionally for every $i \ge 2$. Since $\sum_{i \ge 2} s_i = 1 - s_1$, Taylor's theorem with~(i)--(ii) applied at $r_1 \in [r_{\mathrm{lo}}, 2]$ and $r_{2,\mathrm{lb}}(x) \in (2, \frac{11}{5}]$, Theorem~\ref{thm:case2c-curvature}(a) applied to the pair $(x, y_{\mathrm{lb}}(x))$ (where $y_{\mathrm{lb}}(x) - x = 49 x^2$), and the sign conditions $\alpha_{\mathrm{lo}} > 0$, $C_2 \ge 0$ yield
+\begin{align*}
+  \sum_{i:s_i>0} s_i\bigl(\Phi_p(r_i) - \Phi_p(2)\bigr)
+  &\le s_1\bigl(\Phi_p(r_1) - \Phi_p(2)\bigr) + (1 - s_1)\bigl(\Phi_p(r_{2,\mathrm{lb}}(x)) - \Phi_p(2)\bigr) \\
+  &\le -\alpha_{\mathrm{lo}}\frac{49 x^2}{1 - y_{\mathrm{lb}}(x)} + C_2 \left(\frac{x^2}{1+x} + \frac{(1-x)\,y_{\mathrm{lb}}(x)^2}{(1 - y_{\mathrm{lb}}(x))^2}\right) \\
+  &\le x^2\left[-49\,\alpha_{\mathrm{lo}} + C_2\left(1 + \frac{(1 + 49 x_{\max})^2}{(1 - y_{\mathrm{lb},\max})^2}\right)\right] < 0
+\end{align*}
+by~(iv).
+
+\textbf{Part (b).} Identically, for every $i \ge 2$: if $r_i \in [r_{2,\mathrm{lb}}(x), \frac{9}{2}]$ then $J_q(r_i) \ge J_q(r_{2,\mathrm{lb}}(x))$ by~(i); if $r_i \ge \frac{9}{2}$ then by~(i) (since $M_{q,2.05} \ge 0$) and~(iii),
+\[
+  J_q(r_{2,\mathrm{lb}}(x)) - J_q(2) \le M_{q,2.05}(r_{2,\mathrm{lb},\max} - 2) < G_q \le J_q(r_i) - J_q(2).
+\]
+Hence $J_q(r_i) \ge J_q(r_{2,\mathrm{lb}}(x))$ unconditionally for every $i \ge 2$, and Taylor's theorem with~(i)--(ii), Theorem~\ref{thm:case2c-curvature}(a) at $(x, y_{\mathrm{lb}}(x))$, the sign conditions $\beta_{\mathrm{lo}} > 0$, $D_2 \ge 0$, and~(iv) gives
+\[
+  \sum_{i:s_i>0} s_i\bigl(J_q(r_i) - J_q(2)\bigr)
+  \ge x^2\left[49\,\beta_{\mathrm{lo}} - D_2\left(1 + \frac{(1 + 49 x_{\max})^2}{(1 - y_{\mathrm{lb},\max})^2}\right)\right] > 0. \qedhere
+\]
+\end{proof}
+
+\section{Analytic Envelopes and Proofs of Theorems~\ref{thm:main-bp} and~\ref{thm:main-bq}}\label{sec:cert}
+
+We assemble the continuous Gaussian-domination envelopes, derivative kernels, and box-enclosure lemmas needed to verify Case~1 and Proposition~\ref{prop:case2c-reduction} across $p \in [100,\infty)$, $q \in (1, 1.01]$, and $r \in [2,\infty)$. Complete formulas for every transcendental enclosure, interval cell, and analytic tail are recorded in Appendix~\ref{app:enclosures}.
+
+\subsection{Continuous Gaussian Domination Near the Origin (\texttt{C03})}
+
+\begin{lemma}[Taylor Gaussian Domination]\label{lem:gauss-dom}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item For every real $p \ge 100$ and every $u \in [0, \frac{16}{5}]$, $|\varphi_p(u)| \le \exp\bigl(-\tfrac{1}{2} m_2(100)\,u^2\bigr)$.
+  \item For every real $q \in [1, 1.01]$ and every $u \in [0, \frac{7}{5}]$, $0 < \tilde\varphi_q(u) \le \exp\bigl(-\tfrac{1}{2} m_2(1.01)\,u^2\bigr)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $X_1^{(p)}$ and $W_1^{(q)}$ are symmetric with finite moments of all orders, alternating Taylor bounds of $\cos(u X)$ and $\exp(-m_2 u^2/2)$ yield, for all $u \ge 0$,
+\[
+  \varphi(u) - e^{-m_2 u^2 / 2}
+  \le u^4\left[\left(\frac{m_4}{24} - \frac{m_2^2}{8}\right) + \left(\frac{m_2^3}{48} - \frac{m_6}{720}\right) u^2 + \frac{m_8}{40320} u^4\right].
+\]
+\textbf{Part (a).} On $[0, \frac{5}{2}]$, first note that $\varphi_p(u) > 0$: since $\sinc(u)$ is strictly decreasing on $[0, \pi]$ (as $\sinc'(u) = \frac{u\cos u - \sin u}{u^2} < 0$ on $(0, \pi)$),~\eqref{eq:uniform-sandwiches} and Lemma~\ref{lem:monotonicity}(a) give
+\[
+  \varphi_p(u) \ge \frac{\sinc(5/2)}{\Gamma(1+1/p)} - \varepsilon_p \ge \frac{\sin(5/2)}{5/2} - \varepsilon_{100} > 0.239 - 0.011 > 0.22 > 0.
+\]
+Hence $|\varphi_p(u)| = \varphi_p(u)$ on $[0, \frac{5}{2}]$. Substituting the uniform moment enclosures $m_{2k}(p) \in [m_{2k}(100), \frac{1}{2k+1}]$ (Lemma~\ref{lem:monotonicity}(a)) into the $u^4$-bracket produces a polynomial in $u^2$ whose constant term is strictly negative (reflecting $\kappa_4(X^{(p)}) < -1.16 < 0$), whose $u^2$ and $u^4$ coefficients are positive, and whose value at $u = \frac{5}{2}$ is strictly negative (\texttt{C03} and Lean~4 \texttt{c03\_taylor\_poly\_Bp\_neg}). Thus $|\varphi_p(u)| \le \exp(-\frac{1}{2}m_2(p)u^2) \le \exp(-\frac{1}{2}m_2(100)u^2)$ on $[0, \frac{5}{2}]$. On $[\frac{5}{2}, \frac{16}{5}]$, the uniform corridor~\eqref{eq:uniform-sandwiches} evaluated over $28$ continuous subintervals of width $\frac{1}{40}$ (Appendix~\ref{app:enclosures}) certifies $|\varphi_p(u)| < \exp\bigl(-\frac{1}{2} m_2(100)\,u^2\bigr)$ throughout (\texttt{C03}; Figure~\ref{fig:envelopes}(a)).
+
+\textbf{Part (b).} For $q \in [1, 1.01]$, Lemma~\ref{lem:monotonicity}(b) gives $m_{2k}(q) \in [m_{2k}(1.01), 1]$, which certifies both the $6$-th order Taylor lower bound $\tilde\varphi_q(u) > 0$ (\texttt{c03\_phi\_q\_pos\_on\_7\_5}) and negativity of the $u^4$-bracket on all of $[0, \frac{7}{5}]$ (\texttt{c03\_taylor\_poly\_Bq\_neg}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_case2c_and_envelopes.png}
+  \caption{(a) Certified uniform-in-$p$ Fourier envelopes for all $p \ge 100$: exact $|\varphi_{100}(u)|$ lies inside the $\mathrm{Exp}(1)$ sine corridor $|\sinc(u)/\Gamma| \pm \varepsilon_{100}$, below $1/(u\Gamma)$, and below the Gaussian cap $e^{-m_2 u^2/2}$ on $[0, 16/5]$. (b) Universal Case~2c concavity ratio $(y - x)/((a-1)x^2) \ge 1$ across $a \in \{50, 50.5, 100, 500\}$, confirming Theorem~\ref{thm:case2c-curvature}(b).}
+  \label{fig:envelopes}
+\end{figure}
+
+\subsection{Exact Derivative Kernels and 2D Box-Enclosure Lemmas}
+
+Differentiating~\eqref{eq:def-Ip} under the integral sign---justified on any compact interval $[r_{\mathrm{lo}}, R] \subset (1, \infty)$ by dominated convergence, since $r \mapsto |t|^r \equiv 0$ at zeros of $\varphi_p$ while for $t \in (0,1]$ the derivatives $t^r |\ln t|^m$ ($m \in \{1,2\}$) are uniformly dominated by $t^{r_{\mathrm{lo}}}|\ln t|^m \in L^1(0,\infty)$ via $|\varphi_p(u)| \le (u\Gamma(1+1/p))^{-1}$---gives
+\begin{equation}\label{eq:phi-derivatives}
+  \Phi_p'(r) = \frac{\int_0^\infty h_r\bigl(|\varphi_p(u)|\bigr)\,du}{\int_0^\infty |\varphi_p(u)|^r\,du},
+  \qquad
+  \Phi_p''(r) = -\frac{1}{2r^2} + \Var_{\mu_r}\bigl(\ln|\varphi_p|\bigr),
+\end{equation}
+where $h_r(t) := t^r\bigl(\frac{1}{2r} + \ln t\bigr)$ ($h_r(0) = 0$) and $\mu_r$ is the probability measure proportional to $|\varphi_p(u)|^r\,du$ on $(0,\infty)$. For any real shift $c \in \R$, $\Var_{\mu_r}(\ln|\varphi_p|) \le \E_{\mu_r}[(\ln|\varphi_p| - c)^2]$, giving (used with $c = -\frac{1}{2}$)
+\begin{equation}\label{eq:phi-pp-ub}
+  \Phi_p''(r) \le -\frac{1}{2r^2} + \frac{\int_0^\infty |\varphi_p(u)|^r \bigl(\ln|\varphi_p(u)| - c\bigr)^2\,du}{\int_0^\infty |\varphi_p(u)|^r\,du}.
+\end{equation}
+Dually, writing $g(r) := \int_0^\infty \frac{1 - |\tilde\varphi_q(u)|^r}{u^2}\,du$ in~\eqref{eq:def-Jq}, differentiation under the integral sign (likewise justified on $[r_{\mathrm{lo}}, R]$ since near $u = 0$ we have $t^r|\ln t|^m/u^2 \le \frac{1}{2}m_2(q) + O(u^2)$ and for large $u$ we have $t^r|\ln t|^m/u^2 \le (m/(r_{\mathrm{lo}}e))^m u^{-2} \in L^1(1,\infty)$, while zeros of $\tilde\varphi_q$ contribute $0$) yields
+\begin{align}
+  J_q'(r) &= \frac{2}{\pi r^{3/2}}\left(r g'(r) - \frac{1}{2} g(r)\right) = \frac{2}{\pi r^{3/2}} \int_0^\infty \frac{k_r\bigl(|\tilde\varphi_q(u)|\bigr)}{u^2}\,du, \label{eq:Jq-deriv1}\\
+  -J_q''(r) &= \frac{2}{\pi r^{5/2}}\left(r^2 |g''(r)| + r g'(r) - \frac{3}{4} g(r)\right), \label{eq:Jq-deriv2}
+\end{align}
+where $k_r(t) := t^r\bigl(\frac{1}{2} - r\ln t\bigr) - \frac{1}{2}$, and both $g'(r) = \int_0^\infty \frac{|\tilde\varphi_q|^r (-\ln|\tilde\varphi_q|)}{u^2}\,du > 0$ and $|g''(r)| = \int_0^\infty \frac{|\tilde\varphi_q|^r (\ln|\tilde\varphi_q|)^2}{u^2}\,du > 0$ are decreasing in $r$, while $g(r)$ is increasing in $r$.
+
+\begin{lemma}[Exact 2D Box Enclosures for $h_r(t)$ and $k_r(t)$]\label{lem:kr-quasiconcave}
+Let $[t_a, t_b] \subseteq [0,1]$ and $[r_a, r_b] \subset (0,\infty)$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Enclosure of $h_r(t)$:} For every fixed $r > 0$, $t \mapsto h_r(t)$ is quasiconvex on $[0,1]$ (attaining its unique minimum $-\frac{1}{r e^{3/2}}$ at $t_{\min}(r) = e^{-3/(2r)}$), so
+  \[
+    \max_{t \in [t_a, t_b]} h_r(t) = \max\{h_r(t_a), h_r(t_b)\},
+    \qquad
+    \min_{t \in [t_a, t_b]} h_r(t) \ge \min\Bigl\{h_r(t_a), h_r(t_b), -\frac{1}{r e^{3/2}}\Bigr\}.
+  \]
+  Moreover, for each fixed $t \in (0,1]$ and all $r \in [r_a, r_b]$, $t^r \in [t^{r_b}, t^{r_a}]$ and $\frac{1}{2r} + \ln t \in [\frac{1}{2r_b} + \ln t, \frac{1}{2r_a} + \ln t]$, so the four-product interval hull $\bigl[\min\{t^{r_i}(\frac{1}{2r_j}+\ln t)\}, \max\{t^{r_i}(\frac{1}{2r_j}+\ln t)\}\bigr]_{i,j \in \{a,b\}}$ rigorously encloses $h_r(t)$ uniformly over $[r_a, r_b]$. (In fact $r \mapsto h_r(t)$ is also quasiconvex on $(0,\infty)$, since $\partial_r h_r(t) = e^{-rs}(s - \frac{1}{r})(s + \frac{1}{2r})$ with $s = -\ln t$ changes sign once at $r = 1/s$.)
+  \item \textbf{Separate quasiconcavity of $k_r(t)$:} On $[0,1] \times (0,\infty)$, $k_r(t)$ is separately quasiconcave in $t$ and in $r$. Consequently,
+  \[
+    \min_{(t,r) \in [t_a, t_b] \times [r_a, r_b]} k_r(t) = \min\bigl\{k_{r_a}(t_a),\; k_{r_a}(t_b),\; k_{r_b}(t_a),\; k_{r_b}(t_b)\bigr\}.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\textbf{Part (a).} For fixed $r > 0$, $h_r'(t) = t^{r-1}(\frac{3}{2} + r\ln t)$ changes sign once from $-$ to $+$ at $t_{\min}(r) = e^{-3/(2r)}$, where $h_r(t_{\min}(r)) = -\frac{1}{r e^{3/2}}$, giving the endpoint maximum and minimum lower bound in $t$. For fixed $t \in (0,1]$, $r \mapsto t^r$ is decreasing and $r \mapsto \frac{1}{2r} + \ln t$ is decreasing on $[r_a, r_b]$, so standard interval multiplication yields a valid enclosure across $[r_a, r_b]$.
+
+\textbf{Part (b).} Write $s = -\ln t \in [0,\infty]$, so $k_r(t) = e^{-rs}(\frac{1}{2} + rs) - \frac{1}{2}$. For fixed $r > 0$, $\frac{\partial}{\partial s} k_r = r e^{-rs}(\frac{1}{2} - rs)$ is positive for $rs < \frac{1}{2}$ and negative for $rs > \frac{1}{2}$, so $t \mapsto k_r(t)$ is quasiconcave on $[0,1]$. Symmetrically, for fixed $t \in (0,1)$, $\frac{\partial}{\partial r} k_r = s e^{-rs}(\frac{1}{2} - rs)$ changes sign once from $+$ to $-$ at $r = \frac{1}{2s}$, so $r \mapsto k_r(t)$ is quasiconcave on $(0,\infty)$. Applying endpoint minimization first in $t$ and then in $r$ yields the four-corner identity.
+\end{proof}
+
+We also record the small-$u$ and large-$u$ bounds used in $J_q'(r)$ for $r \in [r_a, r_b] \subseteq [2, \frac{9}{2}]$. On any cell $[u_a, u_b]$ with $u_a > 0$, any constant lower bound $k_{\min}$ satisfies $\int_{u_a}^{u_b} \frac{k_r(|\tilde\varphi_q(u)|)}{u^2}\,du \ge k_{\min}\int_{u_a}^{u_b} u^{-2}\,du = k_{\min}\frac{u_b-u_a}{u_a u_b}$ without denominator inflation. On the first cell $[0, \Delta u]$ ($\Delta u = \frac{1}{60}$), since $m_2(q) \le 1$ (Lemma~\ref{lem:monotonicity}(b)), we have $\tilde\varphi_q(u) \ge 1 - \frac{1}{2}m_2(q)u^2 \ge 1 - \frac{1}{2}u^2 \ge \frac{7199}{7200}$, so $z := -r\ln\tilde\varphi_q(u) \le -\frac{9}{2}\ln\frac{7199}{7200} < \frac{9}{2\cdot 7199} < \frac{1}{1500} < \frac{1}{2}$. On the other hand, Lemma~\ref{lem:gauss-dom}(b) gives $z \ge z_0 := \frac{1}{2}r m_2(1.01) u^2$. Since $z \mapsto e^{-z}(\frac{1}{2}+z) - \frac{1}{2}$ is strictly increasing on $[0, \frac{1}{2}]$ (proof of Lemma~\ref{lem:kr-quasiconcave}(b)) and $e^{-z_0}(\frac{1}{2}+z_0)-\frac{1}{2} \ge \frac{z_0}{2} - \frac{3}{4}z_0^2$ for all $z_0 \in [0, \frac{1}{2}]$ (as $e^{-z_0} \ge 1 - z_0 + \frac{z_0^2}{2} - \frac{z_0^3}{6}$ implies the difference is $\ge \frac{z_0^3}{12}(5 - 2z_0) \ge 0$), integrating over $[0, \Delta u]$ yields
+\begin{equation}\label{eq:jq-cell0}
+  \int_0^{\Delta u} \frac{k_r(|\tilde\varphi_q(u)|)}{u^2}\,du
+  \ge \frac{r_a m_2(1.01)}{4}\,\Delta u - \frac{r_b^2 m_2(1.01)^2}{16}\,(\Delta u)^3.
+\end{equation}
+On the tail $[U_q, \infty)$ ($U_q = 1131/60 > 6\pi$), $k_r(t) \ge -\frac{1}{2}$ gives $\int_{U_q}^\infty \frac{k_r}{u^2}\,du \ge -\frac{1}{2 U_q}$.
+
+\subsection{Completing the Proofs of Theorems~\ref{thm:main-bp} and~\ref{thm:main-bq}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-bp}]
+We partition $S^{n-1}$ via Section~\ref{sec:architecture} with $a = p/2 \ge 50$. Cases~2a and~2b are already closed with strict inequality for all $p \ge 2$ by unimodality and Theorem~\ref{thm:duality}(a). It remains to verify Case~1 ($I_p(r) < I_p(2)$ for all $r > 2$) and the four hypotheses of Proposition~\ref{prop:case2c-reduction}(a) for Case~2c, uniformly for all $p \ge 100$. Set $B_0 := (2\pi m_2(100))^{-1/2}$.
+
+Every inequality below is certified continuously by \texttt{scripts/verify\_zero\_float.py} (\texttt{C01}--\texttt{C11}, Table~\ref{tab:cert} and Appendix~\ref{app:enclosures}) using exact rational arithmetic over the uniform-in-$p$ enclosure $[|\varphi_p|_{\mathrm{lo}}, |\varphi_p|_{\mathrm{hi}}]$ on $1600$ subintervals of width $\frac{1}{80}$ covering $[0,20]$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item \textbf{Case~1a ($r \in [2, \frac{13}{5}]$):} Partitioning $[2, \frac{13}{5}]$ into $12$ continuous subintervals of width $\frac{1}{20}$ and applying Lemma~\ref{lem:kr-quasiconcave}(a), \texttt{C04} certifies $\int_0^{20} h_r(|\varphi_p(u)|)\,du \le -\frac{506021}{40000000} < 0$ across every box (all $12$ box values are listed in Appendix Table~\ref{tab:boxes}, ranging from $-0.098087$ on $[2, \frac{41}{20}]$ to $-0.012650$ on $[\frac{51}{20}, \frac{13}{5}]$). On $[20,\infty)$, $|\varphi_p(u)| \le \frac{1}{20\Gamma(1+1/100)} < 0.051 < e^{-1/(2r)}$, so $h_r(|\varphi_p(u)|) \le 0$ pointwise on $[20,\infty)$. Hence $\Phi_p'(r) < 0$ strictly on $[2, \frac{13}{5}]$. Independently, at the exact point $r = 2$ (using the $r_a = r_b = 2$ kernel $h_2$), \texttt{C04} certifies the much sharper numerator upper bound
+  \[
+    \int_0^{20} h_2\bigl(|\varphi_p(u)|\bigr)\,du \le -\frac{1975531}{16000000} \le -0.123470.
+  \]
+  Combining this point-$r=2$ numerator bound with the Plancherel denominator bound $\int_0^\infty |\varphi_p(u)|^2\,du = \frac{\pi}{\sqrt{2}} B_p(\frac{1}{2}) \le \frac{\pi}{2}$ (Lemma~\ref{lem:monotonicity}(a)) yields $-\Phi_p'(2) \ge \frac{1975531/16000000}{\pi_{\mathrm{hi}}/2} \ge \alpha_{\mathrm{lo}} = \frac{78603}{1000000} = 0.078603$.
+  \item \textbf{Case~1b ($r \ge \frac{13}{5}$):} For all $r \ge 6$, Lemma~\ref{lem:gauss-dom}(a) on $[0, \frac{16}{5}]$ and $|\varphi_p(u)| \le \frac{1}{u\Gamma(1+1/100)}$ on $[\frac{16}{5}, \infty)$ give
+  \begin{align*}
+    I_p(r) &\le \frac{1}{\sqrt{2\pi m_2(100)}} + \frac{\sqrt{r}}{\pi}\frac{(16/5)^{1-r}}{(r-1)\Gamma(1+1/100)^r} \\
+    &\le B_0 + \frac{(10/31)^5}{2\pi\Gamma(1+1/100)} \le B_{100}\!\left(\tfrac{1}{2}\right) - 0.010907,
+  \end{align*}
+  since $\frac{\sqrt{r}}{r-1} \le \frac{\sqrt{6}}{5} < \frac{1}{2}$ and $\frac{16}{5}\Gamma(1+1/100) > \frac{31}{10}$ (\texttt{C05} and Lean~4 \texttt{c05\_tail\_r6\_lt\_6e4}). For $r \in [\frac{13}{5}, 6]$, $26$ continuous $r$-boxes (Appendix~\ref{app:enclosures}) using $I_p(r) \le \frac{\sqrt{r_b}}{\pi}\bigl(\int_0^{20} |\varphi_p(u)|^{r_a}\,du + \frac{20^{1-r_a}}{(r_a-1)\Gamma_{\mathrm{lo}}^{r_b}}\bigr)$ certify $I_p(r) \le B_{100}(\frac{1}{2}) - \frac{567183}{50000000}$ (\texttt{C05}). Hence $I_p(r) \le B_p(\frac{1}{2}) - \frac{1090727}{100000000}$ for all $r \ge \frac{13}{5}$.
+  \item \textbf{Case~2c:} Using the explicit tail and denominator enclosures in Appendix~\ref{app:enclosures}, \texttt{C06} certifies $-\Phi_p'(2) \le \alpha_{\mathrm{up}} = \frac{55303}{200000} = 0.276515$ and $\Phi_p''(r) \le C_2 = \frac{180051}{200000} = 0.900255$ on $[r_{\mathrm{lo}}, \frac{11}{5}]$. For $r \ge \frac{13}{5}$, since $B_p(\frac{1}{2}) \le 2^{-1/2} < \frac{71}{100}$, $\Phi_p(r) - \Phi_p(2) \le -\frac{1090727}{71000000} \le -0.015362 < -0.013516 \le -\alpha_{\mathrm{up}}(r_{2,\mathrm{lb},\max}-2) - \frac{1}{16}(r_{2,\mathrm{lb},\max}-2)^2$. Finally,
+  \[
+    49\,\alpha_{\mathrm{lo}} = 3.851547 > 3.584541 \ge C_2\left(1 + \frac{(1+49 x_{\max})^2}{(1-y_{\mathrm{lb},\max})^2}\right).
+  \]
+  All four hypotheses of Proposition~\ref{prop:case2c-reduction}(a) hold, completing the proof for all $p \ge 100$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-bq}]
+At the endpoint $q = 1$, $B_1^n$ is the cross-polytope and~\eqref{eq:main-bq} (with equality if and only if $\theta \in \mathcal{O}(H_*)$) is Szarek's sharp Khintchine theorem~\cite{Szarek1976,Haagerup1981}; the inequality also follows from the $q > 1$ case by continuity of both sides of~\eqref{eq:main-bq} as $q \to 1^+$. We therefore assume $q \in (1, \frac{101}{100}]$ henceforth.
+
+We partition $S^{n-1}$ via Section~\ref{sec:architecture} with $a = q'/2 \ge \frac{101}{2} > 50$. Cases~2a and~2b are closed with strict inequality for all $q > 1$ by Jensen's inequality and Theorem~\ref{thm:duality}(a). Using the uniform-in-$q$ enclosure of $|\tilde\varphi_q(u)|$ over $1131$ subintervals of width $\frac{1}{60}$ covering $[0, 1131/60]$ (Appendix~\ref{app:enclosures}):
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item \textbf{Case~1a ($r \in [2, \frac{9}{2}]$):} Partitioning $[2, \frac{9}{2}]$ into $7$ continuous subintervals (Appendix Table~\ref{tab:boxes}) and applying Lemma~\ref{lem:kr-quasiconcave}(b) and~\eqref{eq:jq-cell0}, \texttt{C07} certifies $\int_0^\infty \frac{k_r(|\tilde\varphi_q(u)|)}{u^2}\,du \ge 0.009896 > 0$ across every box, hence $J_q'(r) > 0$ strictly throughout $[2, \frac{9}{2}]$. Independently, at the exact point $r = 2$, \texttt{C07} certifies $\int_0^\infty \frac{k_2(|\tilde\varphi_q(u)|)}{u^2}\,du \ge 0.106572$, which multiplied by $\frac{2}{\pi\sqrt{8}}$ gives $J_q'(2) \ge \beta_{\mathrm{lo}} = \frac{23987}{1000000} = 0.023987$.
+  \item \textbf{Case~1b ($r \ge \frac{9}{2}$):} For all $r \ge 50$, Lemma~\ref{lem:gauss-dom}(b) on $[0, \frac{7}{5}]$ gives
+  \[
+    J_q(r) \ge \frac{2}{\pi\sqrt{r}}\int_0^{7/5} \frac{1 - e^{-r m_2(1.01) u^2/2}}{u^2}\,du
+    \ge \sqrt{\frac{2 m_2(1.01)}{\pi}} - \frac{2}{(7/5)\pi\sqrt{50}}
+    \ge F_{1.01}\!\left(\tfrac{1}{2}\right) + 0.021167,
+  \]
+  certified in \texttt{C08} and Lean~4 (\texttt{c08\_r50\_margin\_gt\_20e3}). For $r \in [\frac{9}{2}, 50]$, $49$ continuous $r$-boxes (Appendix~\ref{app:enclosures}) take on each cell $[u_a, u_b]$ ($u_a > 0$) the maximum of the Gaussian cell lower bound $\frac{1 - e^{-r_a m_2(1.01) u_b^2/2}}{u_b^2}(u_b - u_a)$ (valid on $[0,\frac{7}{5}]$ because $u \mapsto \frac{1-e^{-cu^2}}{u^2}$ is strictly decreasing, so its minimum over $[u_a, u_b]$ is attained at $u_b$) and the trigonometric lower bound $(1 - |\tilde\varphi_q|_{\mathrm{hi}}^{r_a})\frac{u_b-u_a}{u_a u_b}$ (using only the Gaussian cell lower bound on the first cell $[0, \frac{1}{60}]$ where $u_a = 0$), certifying $J_q(r) \ge F_q(\frac{1}{2}) + \frac{90393}{12500000} = F_q(\frac{1}{2}) + 0.007231$ (\texttt{C08}).
+  \item \textbf{Case~2c:} Using the explicit small-$u$, box, and tail bounds in Appendix~\ref{app:enclosures}, \texttt{C09} certifies $-J_q''(r) \le D_2 = \frac{70989}{500000} = 0.141978$ on $[r_{\mathrm{lo}}, \frac{5}{2}]$ via~\eqref{eq:Jq-deriv2}, and $J_q'(r) \le M_{q,2.05} = \frac{17813}{200000} = 0.089065$ on $[2, \frac{205}{100}]$ directly from the first equality in~\eqref{eq:Jq-deriv1}. Then $M_{q,2.05}(r_{2,\mathrm{lb},\max}-2) \le 0.004307 < 0.007231 = G_q$, and
+  \[
+    49\,\beta_{\mathrm{lo}} = 1.175363 > 0.565314 \ge D_2\left(1 + \frac{(1+49 x_{\max})^2}{(1-y_{\mathrm{lb},\max})^2}\right),
+  \]
+  satisfying all four hypotheses of Proposition~\ref{prop:case2c-reduction}(b). \qedhere
+\end{enumerate}
+\end{proof}
+
+\section{Multi-Layer Machine Verification and Honest Scope}\label{sec:verification}
+
+We organize machine verification into three independent layers, summarized in Table~\ref{tab:cert}.
+
+\begin{table}[t]
+\centering
+\caption{Exact rational bounds certified by \texttt{verify\_zero\_float.py} (\texttt{C01}--\texttt{C11}, AST-pure zero-float exact-$\Q$). Decimal entries are conservative outward truncations for readability; exact rational fractions are stored in \texttt{certificates/zero\_float\_certificate.json}.}
+\label{tab:cert}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Check & Quantity / Inequality Certified & Exact Certified Bound & Scope \\
+\midrule
+\texttt{C01} & AST purity audit & $0$ floats, $0$ \texttt{/}, $0$ \texttt{**}, $0$ float imports & Entire script \\
+\texttt{C02} & $\varepsilon_p$ ($p \ge 100$) / $d_1(q)$ ($q \le 1.01$) & $\le 0.010140$ / $\le 0.010139$ & Uniform \\
+\texttt{C02} & $B_p(\frac{1}{2})$ vs.\ $B_p(0^+)$ ($p \ge 100$) & $\ge 0.706229$ vs.\ $\le 0.694764$ & Uniform \\
+\texttt{C02} & $F_q(\frac{1}{2})$ ($q \le 1.01$) / $d_2(1.01)$ & $\le 0.707862$ / $\le 0.013888$ & Uniform / $q=1.01$ \\
+\texttt{C03} & Gaussian domination $|\varphi| \le e^{-m_2 u^2/2}$ & $u \in [0, 16/5]$ ($p$) and $[0, 7/5]$ ($q$) & Continuous \\
+\texttt{C04} & $\Phi_p'(r) < 0$ on $[2, 13/5]$; $\alpha_{\mathrm{lo}}$ & $12$ $r$-boxes; $\alpha_{\mathrm{lo}} \ge 0.078603$ & All $p \ge 100$ \\
+\texttt{C05} & $I_p(r) < B_p(\frac{1}{2})$ on $[13/5, \infty)$ & Margin $\ge 0.010907$ ($26$ boxes $+$ $r\ge 6$) & All $p \ge 100$ \\
+\texttt{C06} & Case~2c $B_p^n$: $49\alpha_{\mathrm{lo}}$ vs.\ $C_2 \cdot \mathrm{fac}$ & $3.851547 > 3.584541$ ($C_2 \le 0.900255$) & All $p \ge 100$ \\
+\texttt{C06} & Mixed-coord $G_p$ vs.\ $\Delta\Phi_p(r_{2,\mathrm{lb}})$ & $0.015362 > 0.013516$ & All $p \ge 100$ \\
+\texttt{C07} & $J_q'(r) > 0$ on $[2, 9/2]$; $\beta_{\mathrm{lo}}$ & $7$ $r$-boxes; $\beta_{\mathrm{lo}} \ge 0.023987$ & All $q \le 1.01$ \\
+\texttt{C08} & $J_q(r) > F_q(\frac{1}{2})$ on $[9/2, \infty)$ & Margin $\ge 0.007231$ ($49$ boxes $+$ $r\ge 50$) & All $q \le 1.01$ \\
+\texttt{C09} & Case~2c $B_q^n$: $49\beta_{\mathrm{lo}}$ vs.\ $D_2 \cdot \mathrm{fac}$ & $1.175363 > 0.565314$ ($D_2 \le 0.141978$) & All $q \le 1.01$ \\
+\texttt{C09} & Mixed-coord $G_q$ vs.\ $\Delta J_q(r_{2,\mathrm{lb}})$ & $0.007231 > 0.004307$ & All $q \le 1.01$ \\
+\texttt{C10} & Oleszkiewicz $p_0$ \& kurtosis $\kappa_4$ & $p_0 \in (26.264, 26.266)$; $\kappa_4 < -1.16, -1.99$ & Exact \\
+\texttt{C11} & SHA-256 certificate seal & \texttt{b1514fba45dbcf82} (prefix) & Ledger \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Layer 1 (AST-pure exact-$\Q$ continuous interval certification):} The script \texttt{verify\_zero\_float.py} parses its own AST (\texttt{C01}) to guarantee zero floating-point literals, zero \texttt{/} or \texttt{**} operators, and zero floating-point imports (\texttt{math}, \texttt{numpy}, \texttt{scipy}, \texttt{mpmath}). All elementary and special-function enclosures follow Appendix~\ref{app:enclosures} with conservative outward big-integer rounding.
+  \item \textbf{Layer 2 (Constructive \texttt{Init}-only Lean~4.36.0 formalization):} The module \texttt{CubeSlicingLqResilience.lean} compiles cleanly under \texttt{-DwarningAsError=true} using pure Lean~4 \texttt{Init} (zero external dependencies). It proves $64$ public theorems ($65$ declared including one private helper; $119$ kernel theorem constants audited by \texttt{AuditAxioms.lean} with zero \texttt{sorryAx}, zero \texttt{Classical.choice}, zero \texttt{Lean.ofReduceBool}, and zero \texttt{Lean.trustCompiler}), formalizing the inductive quadratic Bernoulli inequality for all $n \ge 2$, the strip bounds $(1.014)^a > 2$ and $2(0.986)^a < 1$ for all $a \ge 50$, the Case~2c curvature and cancellation algebra of Theorem~\ref{thm:case2c-curvature}, conjugate duality and $q_0 = 4/3$ arithmetic, the constructive four-case sphere partition, and the rational dominance inequalities of \texttt{C02}--\texttt{C10}.
+  \item \textbf{Layer 3 (Independent adversarial numerical tests):} The suite \texttt{test\_adversarial.py} passes $10/10$ deterministic tests independently checking the SHA-256 seal,~\eqref{eq:two-coord-duality},~\eqref{eq:exp1-sine},~\eqref{eq:q-coupling}, the subcritical dominance curves $B_p(s) < B_p(\frac{1}{2})$ (tested down to $p = 27$) and $F_q(s) > F_q(\frac{1}{2})$ (tested up to $q = 4/3$), and~\eqref{eq:curvature-lb}.
+\end{enumerate}
+
+\begin{remark}[Honest Verification Boundary]
+The continuous analytic reductions---Meyer--Pajor~\eqref{eq:meyer-pajor}, Barthe--Naor~\eqref{eq:barthe-naor}, Fourier inversion and H\"older/AM--GM (Lemma~\ref{lem:holder-haagerup}), unimodality/Jensen projection in Cases~2a--2b, the digamma monotonicity proofs (Lemma~\ref{lem:monotonicity}), differentiation under the integral sign, and Taylor's theorem for real exponents in Theorem~\ref{thm:case2c-curvature}---are proved by classical hand analysis in Sections~\ref{sec:prelims}--\ref{sec:cert}. Layer~1 machine-certifies every continuous functional and integral inequality over $(p, q, r, u)$ in exact $\Q$-interval arithmetic via the explicit rules of Appendix~\ref{app:enclosures}, and Layer~2 kernel-checks the universal integer-exponent inductive bounds, algebraic identities, constructive case splits, and rational comparisons in Lean~4.36.0.
+\end{remark}
+
+\section{Discussion and Open Problems}\label{sec:open}
+
+Numerical exploration via our two-coordinate framework (Figure~\ref{fig:valley}) indicates that the one-dimensional Ball--H\"older inequality $B_p(s) < B_p(\frac{1}{2})$ persists on all of $s \in (0, \frac{1}{2})$ for every $p > p_0 = 26.2650319766\dots$, and the dual Haagerup inequality $F_q(s) > F_q(\frac{1}{2})$ persists on all of $s \in (0, \frac{1}{2})$ for every $q \in [1, \frac{4}{3}]$. In both regimes, negative excess kurtosis $\kappa_4 < 0$ bends the Edgeworth expansion $B_p(s) = B_p(0^+)(1 + \frac{\kappa_4}{8}s + O(s^2))$ downward below $B_p(0^+)$ and $F_q(s) = F_q(0^+)(1 - \frac{\kappa_4}{24}s + O(s^2))$ upward above $F_q(0^+)$.
+
+Our thresholds $p \ge 100$ and $q \le 1.01$ were selected so that a single uniform-in-exponent enclosure covers the entire tail $[100,\infty)$ (resp.\ $[1, 1.01]$) simultaneously. Extending into $(p_0, 100)$ or $(1.01, \frac{4}{3}]$ requires partitioning the compact exponent interval into finite sub-boxes $[p_k, p_{k+1}]$ (resp.\ $[q_k, q_{k+1}]$) and comparing against local characteristic-function envelopes rather than the limiting $\sinc(u)$ and $\cos(u)$ kernels. We highlight three open problems.
+
+\begin{openproblem}[Closing the Remaining Slicing Gap $p \in (p_0, 100)$]\label{op:slicing}
+Determine whether $H_* = (1,1,0,\dots,0)^\perp$ maximizes $\vol_{n-1}(B_p^n \cap \theta^\perp)$ for all $p \ge p_0 = 26.2650319766\dots$ and all $n \ge 2$ (or whether a third extremal hyperplane intervenes near $p_0$). In Case~2c, numerical probes indicate $s_1 \Phi_p(r_1) + (1-s_1)\Phi_p(r_2) < \Phi_p(2)$ persists at least down to $p = 50$, while near $p_0$ sharper estimates beyond H\"older's inequality may be required.
+\end{openproblem}
+
+\begin{openproblem}[Closing the Remaining Projection Gap $q \in (1.01, 4/3{]}$]\label{op:projections}
+Determine whether $H_*$ minimizes $\vol_{n-1}(P_{\theta^\perp} B_q^n)$ for all $q \in [1, \frac{4}{3}]$ and all $n \ge 2$. Since our $B_q^n$ Case~2c curvature check \texttt{C09} passes with more than a factor-of-two margin at $q = 1.01$ ($q' = 101$) and Theorem~\ref{thm:case2c-curvature}(b) retains strictly positive curvature $y - x \ge x^2$ down to $q_0 = 4/3$ ($a = q'/2 = 2$), partitioning $[1.01, q_*]$ into piecewise exponent boxes provides a natural route to widen the certified range.
+\end{openproblem}
+
+\begin{openproblem}[Sharp Quantitative Stability Deficits]\label{op:stability}
+Extract explicit, dimension-free stability constants $c(p) > 0$ ($p \ge 100$) and $c'(q) > 0$ ($1 \le q \le 1.01$) such that
+\[
+  \frac{\vol_{n-1}(B_p^n \cap H_*) - \vol_{n-1}(B_p^n \cap \theta^\perp)}{\vol_{n-1}(B_p^n \cap H_*)}
+  \ge c(p)\,\operatorname{dist}\bigl(\theta, \mathcal{O}(H_*)\bigr)^2,
+\]
+and analogously for $\vol_{n-1}(P_{\theta^\perp} B_q^n)$. Our certified margins in \texttt{C04}--\texttt{C09} already yield positive quadratic deficits in Cases~1 and~2c directly.
+\end{openproblem}
+
+\appendix
+\section{Explicit Continuous Interval Enclosures and Tail Formulas (\texttt{C01}--\texttt{C11})}\label{app:enclosures}
+
+To make every certified inequality in Section~\ref{sec:cert} independently auditable and re-implementable from this manuscript alone, we record the exact mathematical formulas implemented in \texttt{scripts/verify\_zero\_float.py}. Every intermediate rational is outward-rounded onto a fixed-denominator grid ($\lfloor\cdot\rfloor_S$ for lower bounds, $\lceil\cdot\rceil_S$ for upper bounds), using $S = 10^8$ (and $S = 10^{10}$ in \texttt{C10}) for \texttt{C02} constants, $S = 10^7$ for the $|\varphi_p|, |\tilde\varphi_q|$ frequency enclosures, and $S = 10^6$ for box integrands in \texttt{C04}--\texttt{C09}.
+
+\subsection{Transcendental and Special-Function Enclosures (\texttt{C02})}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Constant $\pi$:} Machin's identity $\pi = 16\arctan(\frac{1}{5}) - 4\arctan(\frac{1}{239})$ using the alternating Gregory series ($10$ terms for $\frac{1}{5}$, $4$ terms for $\frac{1}{239}$; error $< 10^{-11}$).
+  \item \textbf{Elementary functions:} $\exp(x)$ via halving $x/2^k$ into $[-1/2, 1/2]$ and $16$-term Taylor polynomial with remainder $\frac{2|y|^{16}}{16!}$; $\ln(x)$ via reduction $x = 2^m y$ with $y \in [3/4, 3/2]$ and the series $\ln y = 2\sum_{j=0}^{17} \frac{t^{2j+1}}{2j+1}$ ($t = \frac{y-1}{y+1}$, $|t| \le \frac{1}{5}$) with geometric tail $\frac{2|t|^{37}}{37(1-t^2)}$; $\sin(x), \cos(x)$ via range reduction modulo $\frac{\pi}{2}$ and $16$-term alternating Taylor series; $\sqrt{x}$ via exact integer square root $\lfloor\sqrt{n}\rfloor$; and $a^b = \exp(b\ln a)$ via outward interval composition.
+  \item \textbf{Incomplete gamma $\gamma(a, 1)$:} For $a > 0$, the alternating series $\gamma(a, 1) = \sum_{k=0}^\infty \frac{(-1)^k}{k!(a+k)}$ truncated at $k = 13$ (even remainder bounded by $\frac{1}{14!(a+14)} < 10^{-11}$).
+  \item \textbf{Gamma function $\Gamma(1 + x)$ for $|x| \le \frac{1}{2}$:} Using the functional equation $\Gamma(1+x) = \Gamma(z)/\prod_{k=1}^{11}(k+x)$ with $z = x + 12 \ge \frac{23}{2}$, Stirling's asymptotic expansion gives
+  \[
+    \ln\Gamma(z) = \left(z - \frac{1}{2}\right)\ln z - z + \frac{1}{2}\ln(2\pi)
+    + \frac{1}{12 z} - \frac{1}{360 z^3} + \frac{1}{1260 z^5} - \frac{1}{1680 z^7} + \frac{1}{1188 z^9} - R_{12}(z),
+  \]
+  where by the classical enveloping property of Stirling's series ($z > 0$), $0 < R_{12}(z) < \frac{691}{360360\,z^{11}} < 10^{-12}$.
+\end{itemize}
+
+\subsection{Uniform Characteristic-Function Enclosures on $[0, 20]$ and $[0, 1131/60]$}
+
+Let $[\Gamma_{\mathrm{lo}}, \Gamma_{\mathrm{hi}}]$ denote the certified \texttt{C02} enclosure of $\Gamma(1 + 1/100)$ (so $\Gamma_{\mathrm{lo}} \le \Gamma(1+1/p) \le 1$ and $\Gamma(1+1/100) \le \Gamma_{\mathrm{hi}}$ for all $p \ge 100$).
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Uniform enclosure of $|\varphi_p(u)|$ for all $p \ge 100$ on $[0, 20]$:} Partition $[0, 20]$ into $N_p = 1600$ subintervals $[u_a, u_b]$ of width $\Delta u_p = \frac{1}{80}$ with midpoints $u_m = \frac{u_a+u_b}{2}$. (In \texttt{C03}, the separate check on $[\frac{5}{2}, \frac{16}{5}]$ uses the exact same midpoint-Lipschitz formula over $28$ subintervals of width $\frac{1}{40}$.) For $u > 0$, $|\sinc'(u)| = |\frac{u\cos u - \sin u}{u^2}| \le \frac{u+1}{u^2}$ trivially, and $|\sinc'(u)| = |\frac{1}{u^2}\int_0^u t\sin t\,dt| \le \frac{1}{u^2}\int_0^u t\,dt = \frac{1}{2}$, so $|\sinc'(u)| \le L_j := \min(\frac{1}{2}, \frac{u_a+1}{u_a^2})$ on $[u_a, u_b]$. Thus $\sinc(u) \in [\sinc(u_m) - L_j\frac{\Delta u_p}{2}, \sinc(u_m) + L_j\frac{\Delta u_p}{2}]$ (and $\sinc(u) \in [\frac{99}{100}, 1]$ on $[0, \frac{1}{80}]$). Dividing by $\Gamma(1+1/p) \in [\Gamma_{\mathrm{lo}}, 1]$ (Lemma~\ref{lem:monotonicity}(a)) and widening by $\pm\varepsilon_{100,\mathrm{hi}}$ via~\eqref{eq:uniform-sandwiches} yields an interval $[p_{\mathrm{lo}}, p_{\mathrm{hi}}]$ for $\varphi_p(u)$. On $[0, 3]$, we intersect with termwise alternating Taylor bounds pairing the $10$-th order lower bound ($k \le 5$, evaluating negative terms at $u_b^{2k}$ and positive terms at $u_a^{2k}$) with the $12$-th order upper bound ($k \le 6$, evaluating positive terms at $u_b^{2k}$ and negative terms at $u_a^{2k}$) using $m_{2k}(p) \in [m_{2k}(100), \frac{1}{2k+1}]$. Taking moduli and intersecting with $\min(1, \frac{1}{u_a\Gamma_{\mathrm{lo}}})$ produces $[|\varphi_p|_{\mathrm{lo},j}, |\varphi_p|_{\mathrm{hi},j}] \subseteq [0, 1]$. For \texttt{C05}, on $[0, \frac{16}{5}]$ we further intersect $|\varphi_p|_{\mathrm{hi},j}$ with $\exp(-\frac{1}{2}m_2(100)u_a^2)$ (Lemma~\ref{lem:gauss-dom}(a)).
+  \item \textbf{Uniform enclosure of $|\tilde\varphi_q(u)|$ for all $q \in [1, 1.01]$ on $[0, 1131/60]$:} Partition $[0, U_q]$ ($U_q = 1131/60 = 18.85 > 6\pi$) into $N_q = 1131$ subintervals of width $\Delta u_q = \frac{1}{60}$. Since $|\cos'(u)| \le 1$,~\eqref{eq:q-coupling} and Lemma~\ref{lem:monotonicity}(b) give $\tilde\varphi_q(u) \in [\cos(u_m) - \frac{\Delta u_q}{2} - u_b\bar{d}_1,\; \cos(u_m) + \frac{\Delta u_q}{2} + u_b\bar{d}_1]$. On $[0, \frac{3}{2}]$, $\tilde\varphi_q'(u) = -\E[|W|\sin(u|W|)] \le -u m_2(q) + \frac{1}{6}u^3 m_4(q) \le -u m_2(1.01) + \frac{1}{6}u^3 < 0$ (since $u^2 \le \frac{9}{4} < 6 m_2(1.01)$), so $\tilde\varphi_q$ is strictly decreasing on $[0, \frac{3}{2}]$; intersecting with the $6$-th order Taylor lower bound at $u_b$ and $8$-th order Taylor upper bound at $u_a$, taking moduli, and clamping $|\tilde\varphi_q|_{\mathrm{hi},j} \le 1$ (since $|\tilde\varphi_q(u)| \le 1$ identically) yields $[|\tilde\varphi_q|_{\mathrm{lo},j}, |\tilde\varphi_q|_{\mathrm{hi},j}] \subseteq [0, 1]$.
+\end{itemize}
+
+\subsection{Explicit Box Enclosures and Analytic Tails for \texttt{C06} and \texttt{C09}}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Check \texttt{C06} ($\alpha_{\mathrm{up}}$ and $C_2$ for $p \ge 100$):} On $[20, \infty)$, $|\varphi_p(u)| \le \frac{1}{u\Gamma_{\mathrm{lo}}} \le \frac{1}{20\Gamma_{\mathrm{lo}}} < 0.051$.
+  \begin{enumerate}[label=\textup{(\roman*)},leftmargin=1.5em]
+    \item \emph{Upper bound on $-\Phi_p'(2)$:} Since $-h_2(t) = t^2(-\ln t - \frac{1}{4})$ is strictly increasing on $[0, e^{-3/4}]$ ($e^{-3/4} \approx 0.472 > 0.051$) and $-h_2(t) \le t^2(-\ln t)$, substituting $t \le (u\Gamma_{\mathrm{lo}})^{-1}$ on $[20,\infty)$ yields
+    \[
+      \int_{20}^\infty \bigl(-h_2(|\varphi_p(u)|)\bigr)\,du
+      \le \int_{20}^\infty \frac{\ln(u\Gamma_{\mathrm{hi}})}{(u\Gamma_{\mathrm{lo}})^2}\,du
+      = \frac{\ln(20\Gamma_{\mathrm{hi}}) + 1}{20\Gamma_{\mathrm{lo}}^2}.
+    \]
+    Combining this tail with the cell lower bounds $\min_{[t_a,t_b]} h_2(t)$ from Lemma~\ref{lem:kr-quasiconcave}(a) on $[0, 20]$ and dividing by the denominator lower bound $\int_0^\infty |\varphi_p(u)|^2\,du \ge \Delta u_p \sum_{j=0}^{N_p-1} |\varphi_p|_{\mathrm{lo},j}^2$ certifies $-\Phi_p'(2) \le \alpha_{\mathrm{up}} = \frac{55303}{200000}$.
+    \item \emph{Upper bound on $\Phi_p''(r)$ for $r \in [r_{\mathrm{lo}}, \frac{11}{5}]$:} In~\eqref{eq:phi-pp-ub} with $c = -\frac{1}{2}$, since $t \le 1$ implies $t^r(\ln t - c)^2 \le t^{r_{\mathrm{lo}}}(\ln t - c)^2$, whose unique interior local maximum on $[0, 1]$ occurs at $t_{\mathrm{pk}} = e^{c - 2/r_{\mathrm{lo}}} \approx 0.220$ with value $\frac{4}{r_{\mathrm{lo}}^2}e^{r_{\mathrm{lo}} c - 2}$, on each cell $[t_a, t_b] \subseteq [0,1]$ we take the maximum of the endpoint values and (whenever $t_{\mathrm{pk}} \in [t_a, t_b]$) the interior peak. On $[20,\infty)$, since $0.051 < t_{\mathrm{pk}}$, the integrand is increasing on $[0, 0.051]$; substituting $t \le (u\Gamma_{\mathrm{lo}})^{-1}$ and integrating by parts twice (with $a_r := r_{\mathrm{lo}} - 1$ and $L_0 := \ln(20\Gamma_{\mathrm{hi}}) + c$) gives
+    \[
+      \int_{20}^\infty |\varphi_p(u)|^r \bigl(\ln|\varphi_p(u)| - c\bigr)^2\,du
+      \le \frac{20^{-a_r}}{\Gamma_{\mathrm{lo}}^{r_{\mathrm{lo}}}}\left(\frac{L_0^2}{a_r} + \frac{2 L_0}{a_r^2} + \frac{2}{a_r^3}\right).
+    \]
+    Dividing the total numerator by $\int_0^\infty |\varphi_p(u)|^r\,du \ge \Delta u_p \sum_{j=0}^{N_p-1} |\varphi_p|_{\mathrm{lo},j}^{11/5}$ and subtracting $\frac{1}{2(11/5)^2}$ certifies $\Phi_p''(r) \le C_2 = \frac{180051}{200000}$.
+  \end{enumerate}
+  \item \textbf{Check \texttt{C09} ($D_2$ and $M_{q,2.05}$ for $q \in [1, 1.01]$):} For $r \in [r_{\mathrm{lo}}, \frac{5}{2}]$ and $m \in \{1, 2\}$, we upper-bound $g'(r) \le g'(r_{\mathrm{lo}})$ and $|g''(r)| \le |g''(r_{\mathrm{lo}})|$ and lower-bound $g(r) \ge g(r_{\mathrm{lo}})$ as follows:
+  \begin{enumerate}[label=\textup{(\roman*)},leftmargin=1.5em]
+    \item \emph{First cell $[0, \Delta u_q]$ ($\Delta u_q = \frac{1}{60}$):} Write $\tilde\varphi_q(u) = 1 - z$ with $0 \le z \le \frac{1}{2}m_2(q)u^2 \le \frac{1}{2}u^2 \le \frac{1}{7200}$. For all $r \ge 1$ and $z \in [0, 1)$, $\frac{d}{dz}[(1-z)^r(-\ln(1-z)) - z] = (1-z)^{r-1}(1 + r\ln(1-z)) - 1 \le 0$, so $(1-z)^r(-\ln(1-z)) \le z$, giving $\int_0^{\Delta u_q} \frac{|\tilde\varphi_q|^r(-\ln|\tilde\varphi_q|)}{u^2}\,du \le \frac{1}{2}\Delta u_q$. For $|g''(r)|$, since $-\ln(1-z) \le \frac{z}{1-z}$ on $[0, 1)$, we have $(1-z)^r(-\ln(1-z))^2 \le (1-z)^{r-2} z^2 \le \frac{z^2}{1-z}$ for all $r \ge 1$ (including $r \in [r_{\mathrm{lo}}, 2)$), hence $\frac{(1-z)^r(-\ln(1-z))^2}{u^2} \le \frac{u^2}{4(1 - 1/7200)} < \frac{1}{1000}$ on $[0, \Delta u_q]$, giving contribution $\le \frac{\Delta u_q}{1000}$.
+    \item \emph{Interior cells $j = 1, \dots, N_q - 1$:} On each cell, $t^{r_{\mathrm{lo}}}(-\ln t)^m$ attains its unique interior peak $(m/(r_{\mathrm{lo}} e))^m$ at $t = e^{-m/r_{\mathrm{lo}}}$; multiplying its exact cell maximum by $\int_{u_a}^{u_b} u^{-2}\,du = \frac{\Delta u_q}{u_a u_b}$ upper-bounds $g'(r_{\mathrm{lo}})$ and $|g''(r_{\mathrm{lo}})|$, while $\sum_{j=1}^{N_q-1}(1 - |\tilde\varphi_q|_{\mathrm{hi},j}^{r_{\mathrm{lo}}})\frac{\Delta u_q}{u_a u_b}$ lower-bounds $g(r_{\mathrm{lo}})$.
+    \item \emph{Tail $[U_q, \infty)$:} Since $t^{r_{\mathrm{lo}}}(-\ln t)^m \le (m/(r_{\mathrm{lo}} e))^m$ for all $t \in [0, 1]$, the tail integrals are bounded by $\frac{1}{r_{\mathrm{lo}} e U_q}$ ($m=1$) and $\frac{4}{r_{\mathrm{lo}}^2 e^2 U_q}$ ($m=2$).
+    \item \emph{Assembling $D_2$ and $M_{q,2.05}$:} Letting $g'_{\mathrm{ub}} \ge g'(r_{\mathrm{lo}})$, $g''_{\mathrm{ub}} \ge |g''(r_{\mathrm{lo}})|$, and $g_{\mathrm{lo}} \le g(r_{\mathrm{lo}})$ denote the resulting certified bounds, substituting into~\eqref{eq:Jq-deriv2} yields $-J_q''(r) \le \frac{2}{\pi r_{\mathrm{lo}}^{5/2}}(\frac{25}{4}g''_{\mathrm{ub}} + \frac{5}{2}g'_{\mathrm{ub}} - \frac{3}{4}g_{\mathrm{lo}}) \le D_2 = \frac{70989}{500000}$ on $[r_{\mathrm{lo}}, \frac{5}{2}]$, and substituting into the first equality of~\eqref{eq:Jq-deriv1} yields $J_q'(r) \le \frac{2}{\pi\cdot 2^{3/2}}(\frac{205}{100}g'_{\mathrm{ub}} - \frac{1}{2}g_{\mathrm{lo}}) \le M_{q,2.05} = \frac{17813}{200000}$ on $[2, \frac{205}{100}]$.
+  \end{enumerate}
+\end{itemize}
+
+\subsection{Explicit Box-Level Monotonicity Certificates (\texttt{C04}, \texttt{C07}) and Tail Partitions (\texttt{C05}, \texttt{C08})}
+
+Table~\ref{tab:boxes} lists the complete box-by-box certified monotonicity bounds for \texttt{C04} and \texttt{C07}, together with the separate exact point-$r=2$ bounds used to certify $\alpha_{\mathrm{lo}}$ and $\beta_{\mathrm{lo}}$. The \texttt{C05} tail partition on $[\frac{13}{5}, 6]$ uses $26$ continuous boxes with breakpoints $2.6, 2.65, 2.7, 2.75, 2.8, 2.9, 3.0, \dots, 4.0$ (step $0.1$) and $4.0, 4.2, \dots, 6.0$ (step $0.2$); the \texttt{C08} tail partition on $[\frac{9}{2}, 50]$ uses $49$ continuous boxes with breakpoints $4.5, 4.55, 4.6, 4.7, \dots, 5.0$, then geometric spacing $\sqrt{r_b/r_a} \le 1.04$ up to $50$.
+
+\begin{table}[t]
+\centering
+\caption{Complete box-level exact-$\Q$ monotonicity bounds from \texttt{zero\_float\_certificate.json} (\texttt{C04} upper bounds on $\int_0^{20} h_r(|\varphi_p(u)|)\,du < 0$; \texttt{C07} lower bounds on $\int_0^\infty u^{-2} k_r(|\tilde\varphi_q(u)|)\,du > 0$), plus the exact point-$r=2$ evaluations yielding $\alpha_{\mathrm{lo}} \ge 0.078603$ and $\beta_{\mathrm{lo}} \ge 0.023987$.}
+\label{tab:boxes}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lc@{\qquad}lc@{}}
+\toprule
+\multicolumn{2}{c}{\texttt{C04}: $B_p^n$ Slicing ($p \ge 100$)} & \multicolumn{2}{c}{\texttt{C07}: $B_q^n$ Projections ($q \le 1.01$)} \\
+\cmidrule(r){1-2}\cmidrule(l){3-4}
+$r$-box / point & Upper bound on $\int_0^{20} h_r$ & $r$-box / point & Lower bound on $\int_0^\infty u^{-2} k_r$ \\
+\midrule
+Point $r = 2$ & $\le -0.123470$ & Point $r = 2$ & $\ge +0.106572$ \\
+$[2,\; 41/20]$ & $\le -0.098087$ & $[2,\; 9/4]$ & $\ge +0.075436$ \\
+$[41/20,\; 21/10]$ & $\le -0.084694$ & $[9/4,\; 5/2]$ & $\ge +0.069534$ \\
+$[21/10,\; 43/20]$ & $\le -0.072858$ & $[5/2,\; 11/4]$ & $\ge +0.063686$ \\
+$[43/20,\; 11/5]$ & $\le -0.062401$ & $[11/4,\; 3]$ & $\ge +0.057916$ \\
+$[11/5,\; 9/4]$ & $\le -0.053161$ & $[3,\; 7/2]$ & $\ge +0.027553$ \\
+$[9/4,\; 23/10]$ & $\le -0.045000$ & $[7/2,\; 4]$ & $\ge +0.018547$ \\
+$[23/10,\; 47/20]$ & $\le -0.037793$ & $[4,\; 9/2]$ & $\ge +0.009896$ \\
+$[47/20,\; 12/5]$ & $\le -0.031430$ & & \\
+$[12/5,\; 49/20]$ & $\le -0.025814$ & & \\
+$[49/20,\; 5/2]$ & $\le -0.020862$ & & \\
+$[5/2,\; 51/20]$ & $\le -0.016495$ & & \\
+$[51/20,\; 13/5]$ & $\le -0.012650$ & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Code and Artifact Availability.}
+All verification scripts, the SHA-256-sealed exact-$\Q$ certificate, the constructive Lean~4.36.0 module and axiom auditor, the adversarial \texttt{pytest} suite, and the figure-generation code are openly available under the MIT License at \url{https://github.com/lluiseriksson/cube-slicing-lq-resilience}.
+
+\begin{thebibliography}{99}
+
+\bibitem{Ball1986}
+K.~Ball,
+\emph{Cube slicing in $\R^n$},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{97} (1986), no.~3, 465--473.
+
+\bibitem{BartheNaor2002}
+F.~Barthe and A.~Naor,
+\emph{Hyperplane projections of the unit ball of $\ell_p^n$},
+Discrete Comput.\ Geom.\ \textbf{27} (2002), no.~2, 215--226.
+
+\bibitem{ENT2024}
+A.~Eskenazis, P.~Nayar, and T.~Tkocz,
+\emph{Resilience of cube slicing in $\ell_p$},
+Duke Math.\ J.\ \textbf{173} (2024), no.~17, 3377--3412.
+
+\bibitem{Haagerup1981}
+U.~Haagerup,
+\emph{The best constants in the Khintchine inequality},
+Studia Math.\ \textbf{70} (1981), no.~3, 231--283.
+
+\bibitem{MeyerPajor1988}
+M.~Meyer and A.~Pajor,
+\emph{Sections of the unit ball of $L_p^n$},
+J.\ Funct.\ Anal.\ \textbf{80} (1988), no.~1, 109--123.
+
+\bibitem{NazarovPodkorytov2000}
+F.~L.~Nazarov and A.~N.~Podkorytov,
+\emph{Ball, Haagerup, and distribution functions},
+in \emph{Complex Analysis, Operators, and Related Topics}, Oper.\ Theory Adv.\ Appl., vol.~113, Birkh\"auser, Basel, 2000, pp.~247--267.
+
+\bibitem{Oleszkiewicz2003}
+K.~Oleszkiewicz,
+\emph{On $p$-pseudostable random variables, Rosenthal spaces and $\ell_p^n$ ball slicing},
+in \emph{Geometric Aspects of Functional Analysis}, Lecture Notes in Math., vol.~1807, Springer, Berlin, 2003, pp.~188--210.
+
+\bibitem{Szarek1976}
+S.~J.~Szarek,
+\emph{On the best constants in the Khinchin inequality},
+Studia Math.\ \textbf{58} (1976), no.~2, 197--208.
+
+\end{thebibliography}
+
+\end{document}
